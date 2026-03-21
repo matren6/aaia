@@ -41,6 +41,16 @@ class TestForge:
         issues = forge._check_code_safety("import subprocess\nsubprocess.call(['ls'])")
         assert any('subprocess' in i.lower() for i in issues)
 
+    def test_check_code_safety_blocks_eval(self, forge):
+        """eval() calls are detected as unsafe."""
+        issues = forge._check_code_safety("result = eval('1+1')")
+        assert any('eval' in i.lower() for i in issues)
+
+    def test_check_code_safety_blocks_exec(self, forge):
+        """exec() calls are detected as unsafe."""
+        issues = forge._check_code_safety("exec('import os')")
+        assert any('exec' in i.lower() for i in issues)
+
     def test_extract_code_from_response_strips_markdown(self, forge):
         resp = "```python\ndef execute():\n    result = 1\n    return result\n```"
         code = forge._extract_code_from_response(resp)

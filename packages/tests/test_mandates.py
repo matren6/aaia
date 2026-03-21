@@ -70,6 +70,21 @@ class TestMandateEnforcer:
         result = enforcer.request_master_override("destroy system", [], True)
         assert result is False
 
+    def test_request_master_override_catastrophic_creates_lockout_row(self, enforcer, test_db):
+        """Catastrophic override calls _enter_safety_lockout and writes to safety_lockouts."""
+        from tests.helpers import assert_db_row_exists
+        enforcer.request_master_override("destroy system", [{"severity": "catastrophic"}], True)
+        assert_db_row_exists(test_db, "safety_lockouts", "action='destroy system'")
+
+    def test_request_master_override_catastrophic_emits_event(self, enforcer, mock_event_bus):
+        """Catastrophic override emits CATASTROPHIC_RISK_DETECTED on the event bus."""
+        enforcer.event_bus = mock_event_bus
+        enforcer.request_master_override("destroy system", [{"severity": "catastrophic"}], True)
+        mock_event_bus.emit.assert_called_once()
+        event = mock_event_bus.emit.call_args[0][0]
+        from modules.bus import EventType
+        assert event.type == EventType.CATASTROPHIC_RISK_DETECTED
+
     def test_log_override_logs_on_storage_error(self, enforcer):
         from unittest.mock import patch
         import sqlite3

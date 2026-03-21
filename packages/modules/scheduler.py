@@ -198,28 +198,32 @@ class AutonomousScheduler:
             name="system_health_check",
             function=self.check_system_health,
             interval_minutes=health_min,
-            priority=1
+            priority=1,
+            min_tier=1
         )
 
         self.register_task(
             name="self_diagnosis",
             function=self.run_self_diagnosis,
             interval_minutes=diagnosis_min,
-            priority=2
+            priority=2,
+            min_tier=1
         )
 
         self.register_task(
             name="reflection_cycle",
             function=self.run_reflection,
             interval_minutes=reflection_min,
-            priority=3
+            priority=3,
+            min_tier=2
         )
 
         self.register_task(
             name="evolution_check",
             function=self.check_evolution_needs,
             interval_minutes=evolution_min,
-            priority=2
+            priority=2,
+            min_tier=2
         )
 
         # Secondary tasks - derived from main intervals where appropriate
@@ -227,14 +231,16 @@ class AutonomousScheduler:
             name="economic_review",
             function=self.review_economics,
             interval_minutes=max(1, int(3600 / 60)),
-            priority=2
+            priority=2,
+            min_tier=1
         )
 
         self.register_task(
             name="performance_snapshot",
             function=self.record_performance_snapshot,
             interval_minutes=max(1, int(3600 / 60)),
-            priority=2
+            priority=2,
+            min_tier=1
         )
 
         # Phase 2: Master Model & Income Tasks (NEW)
@@ -244,7 +250,8 @@ class AutonomousScheduler:
             name="master_model_reflection",
             function=self.run_enhanced_master_model_reflection,
             interval_minutes=max(60, 10080),  # Weekly with minimum 1 hour for testing
-            priority=2
+            priority=2,
+            min_tier=3
         )
 
         # Master Well-Being Assessment - daily (Phase 2.2 - Tier 1 requirement)
@@ -252,7 +259,8 @@ class AutonomousScheduler:
             name="master_wellbeing_assessment",
             function=self.run_wellbeing_assessment,
             interval_minutes=max(60, 1440),  # Daily with minimum 1 hour for testing
-            priority=2  # Tier 1 requirement - high priority
+            priority=2,
+            min_tier=1
         )
 
         # Income opportunity identification - 6 hourly (360 minutes)
@@ -260,7 +268,8 @@ class AutonomousScheduler:
             name="identify_income_opportunities",
             function=self.identify_income_opportunities,
             interval_minutes=max(30, 360),  # 6 hours with minimum 30 min
-            priority=3
+            priority=3,
+            min_tier=2
         )
 
         # Profitability reporting - daily (1440 minutes)
@@ -268,7 +277,8 @@ class AutonomousScheduler:
             name="profitability_report",
             function=self.generate_profitability_report,
             interval_minutes=max(60, 1440),  # Daily with minimum 1 hour
-            priority=2
+            priority=2,
+            min_tier=1
         )
 
         # Discovery / exploration tasks (less frequent)
@@ -276,7 +286,8 @@ class AutonomousScheduler:
             name="capability_discovery",
             function=self.run_capability_discovery,
             interval_minutes=max(60, int(48 * 60)),
-            priority=3
+            priority=3,
+            min_tier=2
         )
 
         # PHASE 2: AUTONOMOUS TOOL DEVELOPMENT (NEW)
@@ -286,7 +297,8 @@ class AutonomousScheduler:
             name="autonomous_tool_development",
             function=self.develop_needed_tools,
             interval_minutes=max(60, int(24 * 60)),  # Daily
-            priority=2
+            priority=2,
+            min_tier=2
         )
 
         # Tool performance optimization - every 2 days
@@ -294,7 +306,8 @@ class AutonomousScheduler:
             name="tool_performance_optimizer",
             function=self.optimize_underperforming_tools,
             interval_minutes=max(120, int(48 * 60)),  # Every 2 days
-            priority=3
+            priority=3,
+            min_tier=2
         )
 
         # Tool deprecation check - weekly
@@ -302,7 +315,8 @@ class AutonomousScheduler:
             name="tool_deprecation_check",
             function=self.deprecate_unused_tools,
             interval_minutes=max(180, int(7 * 24 * 60)),  # Weekly
-            priority=4
+            priority=4,
+            min_tier=2
         )
 
         # PHASE 3: SECURITY & QUALITY VALIDATION (NEW)
@@ -312,7 +326,8 @@ class AutonomousScheduler:
             name="tool_security_audit",
             function=self.audit_all_tools_scheduled,
             interval_minutes=max(180, int(3 * 24 * 60)),  # Every 3 days
-            priority=2
+            priority=2,
+            min_tier=1
         )
 
         # Code quality assessment - weekly
@@ -320,21 +335,24 @@ class AutonomousScheduler:
             name="code_quality_assessment",
             function=self.assess_code_quality_all,
             interval_minutes=max(180, int(7 * 24 * 60)),  # Weekly
-            priority=3
+            priority=3,
+            min_tier=3
         )
 
         self.register_task(
             name="intent_prediction",
             function=self.run_intent_prediction,
             interval_minutes=max(30, int(12 * 60)),
-            priority=3
+            priority=3,
+            min_tier=2
         )
 
         self.register_task(
             name="environment_exploration",
             function=self.run_environment_exploration,
             interval_minutes=max(60, int(24 * 60)),
-            priority=3
+            priority=3,
+            min_tier=2
         )
 
         # Phase 3: Economic Crisis Monitoring
@@ -342,7 +360,8 @@ class AutonomousScheduler:
             name="economic_crisis_check",
             function=self.check_economic_crisis,
             interval_minutes=15,  # Check every 15 minutes
-            priority=1  # High priority - crisis response is critical
+            priority=1,
+            min_tier=1
         )
 
         # Phase 2: Proactive Analysis (NEW)
@@ -350,17 +369,31 @@ class AutonomousScheduler:
             name="proactive_opportunity_detection",
             function=self.run_proactive_analysis,
             interval_minutes=max(60, int(6 * 60)),  # Every 6 hours with minimum 1 hour
-            priority=60
+            priority=60,
+            min_tier=2
         )
 
         # Note: Enhanced master model reflection already registered above (line ~242-247)
         # to avoid duplicate registration
 
-    def register_task(self, name: str, function: Callable, 
-                      interval_minutes: int = None, 
+    def _get_active_tier(self) -> int:
+        """Return the active hierarchy tier (1–4). Defaults to 1 on any error."""
+        try:
+            conn = sqlite3.connect(self.scribe.db_path)
+            cursor = conn.cursor()
+            cursor.execute("SELECT tier FROM hierarchy_of_needs WHERE current_focus=1")
+            row = cursor.fetchone()
+            conn.close()
+            return int(row[0]) if row else 1
+        except Exception:
+            return 1
+
+    def register_task(self, name: str, function: Callable,
+                      interval_minutes: int = None,
                       interval_hours: int = None,
                       priority: int = 3,
-                      enabled: bool = True):
+                      enabled: bool = True,
+                      min_tier: int = 1):
         """Register an autonomous task"""
         task = {
             "name": name,
@@ -369,6 +402,7 @@ class AutonomousScheduler:
             "interval_hours": interval_hours,
             "priority": priority,
             "enabled": enabled,
+            "min_tier": min_tier,
             "last_run": None,
             "next_run": None
         }
@@ -471,6 +505,12 @@ class AutonomousScheduler:
                 print(f"[DEBUG] Task {task.get('name')} should_run={should} next_run={task.get('next_run')}")
 
                 if should:
+                    # Tier gating: skip tasks that require a higher tier than active
+                    current_tier = self._get_active_tier()
+                    if current_tier < task.get('min_tier', 1):
+                        print(f"[DEBUG] Task {task.get('name')} skipped: min_tier={task.get('min_tier',1)} > active_tier={current_tier}")
+                        continue
+
                     try:
                         print(f"[DEBUG] Executing task: {task.get('name')}")
                         # Log task execution

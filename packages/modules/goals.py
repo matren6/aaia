@@ -199,12 +199,12 @@ class GoalSystem:
             {
                 "id": row['id'],
                 "goal_text": row['goal_text'],
-                "goal_type": row.get('goal_type'),
-                "priority": row.get('priority'),
-                "created_at": row.get('created_at'),
-                "progress": row.get('progress'),
-                "expected_benefit": row.get('expected_benefit'),
-                "estimated_effort": row.get('estimated_effort')
+                "goal_type": row['goal_type'] if 'goal_type' in row.keys() else None,
+                "priority": row['priority'],
+                "created_at": row['created_at'],
+                "progress": row['progress'],
+                "expected_benefit": row['expected_benefit'],
+                "estimated_effort": row['estimated_effort']
             }
             for row in rows
         ]

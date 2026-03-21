@@ -44,6 +44,7 @@ def get_migrations() -> Dict[int, Migration]:
     from .migration_014_add_subjective_value import Migration014
     from .migration_015_add_pending_dialogues import Migration015
     from .migration_016_add_llm_tracking import Migration016
+    from .migration_017_add_goal_type import Migration017
 
     return {
         1: Migration001(),
@@ -62,4 +63,5 @@ def get_migrations() -> Dict[int, Migration]:
         14: Migration014(),
         15: Migration015(),
         16: Migration016(),
+        17: Migration017(),
     }

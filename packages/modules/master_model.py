@@ -30,7 +30,6 @@ class MasterModelManager:
         self.prompt_manager = prompt_manager
         self.router = router
         self.event_bus = event_bus
-        self.db = database_manager.get_connection()
     
     def record_interaction(self, user_input: str, system_response: str, 
                           intent_detected: str, success: bool = True, 
@@ -48,27 +47,28 @@ class MasterModelManager:
         Returns:
             Interaction ID
         """
-        cursor = self.db.cursor()
-        
+        cursor = None
+        interaction_id = None
         # Determine interaction type
         interaction_type = self._detect_interaction_type(user_input)
-        
-        cursor.execute('''
-            INSERT INTO master_interactions 
-            (timestamp, interaction_type, user_input, system_response, intent_detected, success, notes)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-        ''', (
-            datetime.now().isoformat(),
-            interaction_type,
-            user_input[:500],  # Truncate long inputs
-            system_response[:500] if system_response else None,
-            intent_detected,
-            1 if success else 0,
-            notes[:200] if notes else None
-        ))
-        
-        self.db.commit()
-        interaction_id = cursor.lastrowid
+
+        with self.database_manager.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute('''
+                INSERT INTO master_interactions
+                (timestamp, interaction_type, user_input, system_response, intent_detected, success, notes)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+            ''', (
+                datetime.now().isoformat(),
+                interaction_type,
+                user_input[:500],
+                system_response[:500] if system_response else None,
+                intent_detected,
+                1 if success else 0,
+                notes[:200] if notes else None
+            ))
+            conn.commit()
+            interaction_id = cursor.lastrowid
         
         # Log via scribe
         self.scribe.log_action(
@@ -134,40 +134,34 @@ class MasterModelManager:
         Returns:
             True if updated/created, False otherwise
         """
-        cursor = self.db.cursor()
         now = datetime.now().isoformat()
-        
         # Cap confidence at 0.95 (never 100% certain)
         confidence = min(confidence, 0.95)
-        
-        # Check if trait exists
-        cursor.execute('''
-            SELECT id, confidence FROM master_model
-            WHERE trait_category = ? AND trait_name = ?
-        ''', (trait_category, trait_name))
-        
-        existing = cursor.fetchone()
-        
-        if existing:
-            # Update existing trait
-            existing_id, existing_confidence = existing
-            # Slightly increase confidence if same value observed again
-            new_confidence = min(existing_confidence + 0.05, confidence)
-            
+
+        with self.database_manager.get_connection() as conn:
+            cursor = conn.cursor()
+            # Check if trait exists
             cursor.execute('''
-                UPDATE master_model
-                SET trait_value = ?, confidence = ?, evidence = ?, last_updated = ?, timestamp = ?
-                WHERE id = ?
-            ''', (trait_value, new_confidence, evidence, now, now, existing_id))
-        else:
-            # Insert new trait
-            cursor.execute('''
-                INSERT INTO master_model
-                (timestamp, trait_category, trait_name, trait_value, confidence, evidence, last_updated)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
-            ''', (now, trait_category, trait_name, trait_value, confidence, evidence, now))
-        
-        self.db.commit()
+                SELECT id, confidence FROM master_model
+                WHERE trait_category = ? AND trait_name = ?
+            ''', (trait_category, trait_name))
+            existing = cursor.fetchone()
+
+            if existing:
+                existing_id, existing_confidence = existing
+                new_confidence = min(existing_confidence + 0.05, confidence)
+                cursor.execute('''
+                    UPDATE master_model
+                    SET trait_value = ?, confidence = ?, evidence = ?, last_updated = ?, timestamp = ?
+                    WHERE id = ?
+                ''', (trait_value, new_confidence, evidence, now, now, existing_id))
+            else:
+                cursor.execute('''
+                    INSERT INTO master_model
+                    (timestamp, trait_category, trait_name, trait_value, confidence, evidence, last_updated)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                ''', (now, trait_category, trait_name, trait_value, confidence, evidence, now))
+            conn.commit()
         
         # Log via scribe
         action_type = "Updated" if existing else "Discovered"
@@ -198,18 +192,14 @@ class MasterModelManager:
         Returns:
             Dictionary with trait categories as keys
         """
-        cursor = self.db.cursor()
-        cursor.execute('SELECT * FROM master_model ORDER BY trait_category, trait_name')
-        
-        traits = cursor.fetchall()
         profile = {
-            'values': [],
-            'communication_style': [],
-            'goals': [],
-            'preferences': [],
-            'constraints': [],
-            'other': []
+            'values': [], 'communication_style': [], 'goals': [],
+            'preferences': [], 'constraints': [], 'other': []
         }
+        with self.database_manager.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute('SELECT * FROM master_model ORDER BY trait_category, trait_name')
+            traits = cursor.fetchall()
         
         for row in traits:
             trait_dict = {
@@ -239,13 +229,13 @@ class MasterModelManager:
         Returns:
             Trait dictionary or None
         """
-        cursor = self.db.cursor()
-        cursor.execute('''
-            SELECT * FROM master_model
-            WHERE trait_category = ? AND trait_name = ?
-        ''', (trait_category, trait_name))
-        
-        row = cursor.fetchone()
+        with self.database_manager.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute('''
+                SELECT * FROM master_model
+                WHERE trait_category = ? AND trait_name = ?
+            ''', (trait_category, trait_name))
+            row = cursor.fetchone()
         if not row:
             return None
         
@@ -270,17 +260,18 @@ class MasterModelManager:
         Returns:
             List of interaction dictionaries
         """
-        cursor = self.db.cursor()
         cutoff_date = (datetime.now() - timedelta(days=days)).isoformat()
-        
-        cursor.execute('''
-            SELECT * FROM master_interactions
-            WHERE timestamp >= ?
-            ORDER BY timestamp DESC
-        ''', (cutoff_date,))
-        
+        with self.database_manager.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute('''
+                SELECT * FROM master_interactions
+                WHERE timestamp >= ?
+                ORDER BY timestamp DESC
+            ''', (cutoff_date,))
+            rows = cursor.fetchall()
+
         interactions = []
-        for row in cursor.fetchall():
+        for row in rows:
             interactions.append({
                 'id': row[0],
                 'timestamp': row[1],
@@ -291,7 +282,7 @@ class MasterModelManager:
                 'success': bool(row[6]),
                 'notes': row[7]
             })
-        
+
         return interactions
     
     def export_master_profile(self) -> str:

@@ -304,6 +304,19 @@ class MandateEnforcer:
             print("\n" + "=" * 60)
             print("For more information, see: docs/CATASTROPHIC_RISKS.md")
             print("=" * 60 + "\n")
+
+            self._enter_safety_lockout(action, violations)
+
+            if self.event_bus:
+                try:
+                    from modules.bus import Event, EventType
+                    self.event_bus.emit(Event(EventType.CATASTROPHIC_RISK_DETECTED, {
+                        'action': action,
+                        'violations': violations
+                    }, source='MandateEnforcer'))
+                except Exception:
+                    pass
+
             return False
 
         print("\n⚠️  MANDATE VIOLATIONS DETECTED")

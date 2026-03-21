@@ -33,8 +33,8 @@ Run each phase in full when triggered. Do not skip steps.
 |---|---|---|
 | `docs/WIP.md` | Open questions only — no actionables, no decisions | Rewritten each Phase A run |
 | `docs/WIP_N_RATIONALE.md` | Decision rationale for batch N — why each choice was made | Created in Phase A, never edited |
-| `docs/WIP_N_MILESTONES_ROADMAP.md` | Delivery plan + status tracker for batch N | Created in Phase A; **status section only** updated in Phase B |
-| `docs/PLAN_MILESTONE_N_IMPLEMENTATION.md` | Step-by-step execution instructions for batch N | Created in Phase A; status pointer updated in Phase B |
+| `docs/WIP_N_MILESTONES_ROADMAP.md` | Delivery plan + status tracker for batch N (contains one or more milestones) | Created in Phase A; **status section only** updated in Phase B |
+| `docs/PLAN_MILESTONE_M_IMPLEMENTATION.md` | Step-by-step TDD execution instructions for milestone M | One file per milestone; created at the start of Phase B for that milestone |
 | `docs/architecture_overview.md` | System structure reference | Read-only during workflow |
 | `docs/core_directives.md` | Ethical and operational mandates | Read-only |
 | `docs/symbiotic_partner_charter.md` | System charter | Read-only |
@@ -42,6 +42,25 @@ Run each phase in full when triggered. Do not skip steps.
 > **There is no separate actionables file.** Each roadmap file is fully self-contained:
 > it holds both the milestone planning structure and the complete implementation spec
 > (files to change, methods, acceptance criteria) for every item in that batch.
+
+---
+
+## Numbering Conventions
+
+### Batches
+- Numbered incrementally: 0, 1, 2, ...
+- One roadmap file per batch: `WIP_N_MILESTONES_ROADMAP.md`
+- One rationale file per batch: `WIP_N_RATIONALE.md`
+
+### Milestones
+- Numbered **globally across all batches**: M1, M2, M3, ...
+- A batch contains one or more milestones. The numbering continues from the previous batch.
+- Example: Batch 0 contains M1–M5, Batch 1 contains M6–M11, Batch 2 starts at M12.
+- One implementation plan file per milestone: `PLAN_MILESTONE_M_IMPLEMENTATION.md`
+
+### Actionables
+- Numbered **globally across all batches**: A1, A2, A3, ...
+- IDs are never reused. Continue from the highest ID in all existing roadmap files.
 
 ---
 
@@ -360,27 +379,34 @@ actionables from previous roadmap batches.
 
 ---
 
-## Step 8b — Create Implementation Plan
+## Step 8b — Create Implementation Plan (per milestone)
 
-Create `docs/PLAN_MILESTONE_N_IMPLEMENTATION.md` — a step-by-step execution guide that
-a developer or AI agent can follow without ambiguity.
+Implementation plans are created **one per milestone**, not one per batch. This keeps
+each plan focused, allows it to be written when the milestone's dependencies are met,
+and avoids stale instructions for later milestones.
+
+**File naming:** `docs/PLAN_MILESTONE_M_IMPLEMENTATION.md` where M is the **global**
+milestone number (see Numbering Conventions).
+
+During Phase A, create the implementation plan for the **first milestone** in the batch
+(the one with no dependencies). Plans for subsequent milestones are created at the start
+of Phase B when their dependencies are met.
 
 ### Required structure
 
 1. **Status pointer** — one-line summary linking to the roadmap for authoritative status.
 2. **Rules** — constraints that apply to every step (no real LLM calls in tests, etc.).
-3. **One section per phase/milestone** — matching the roadmap structure.
-4. **One numbered step per deliverable** — each step has:
+3. **One numbered step per deliverable** — each step has:
    - ACTION: exactly what to create or change
    - VERIFY: a command to run and its expected output
-5. **TDD ordering within each step:**
+4. **TDD ordering within each step:**
    - First: write the test file (define expected behaviour)
    - Then: implement the code that makes the tests pass
    - Finally: verify all tests pass before moving to the next step
-6. **Final verification** — a single command that runs the entire suite.
+5. **Final verification** — a single command that runs the entire suite.
 
 The implementation plan is a **recipe** — it does not track progress. Progress is tracked
-in the roadmap file's status section (updated in Phase B, Step 15).
+in the roadmap file's status section (updated in Phase B, Step 14).
 
 ---
 
@@ -394,7 +420,8 @@ Run all checks before finishing:
 | Rationale file exists | `WIP_N_RATIONALE.md` has one section per decided item. |
 | Roadmap is self-contained | Every A-ID has description + files + acceptance criteria inline. |
 | Roadmap has status section | Status table and milestone checklist present at the top of the roadmap. |
-| Implementation plan exists | `PLAN_MILESTONE_N_IMPLEMENTATION.md` has a step for every deliverable. |
+| Implementation plan exists | `PLAN_MILESTONE_M_IMPLEMENTATION.md` exists for the first milestone in the batch. |
+| Milestone numbering is global | New milestones continue from the highest M-number across all existing roadmaps. |
 | IDs are sequential | New A-IDs continue from the highest ID in all previous roadmap files. |
 | Roadmap covers all new A-IDs | Every new actionable appears in exactly one milestone. |
 | Blocked items are explicit | Every blocked actionable names the `WIP.md §` item blocking it. |
@@ -415,22 +442,30 @@ If any check fails, fix it before completing the workflow.
 **New actionables created:** A[first]–A[last] ([count] total)
 **Files created:**
   - docs/WIP_[N]_RATIONALE.md
-  - docs/WIP_[N]_MILESTONES_ROADMAP.md ([M] milestones)
-  - docs/PLAN_MILESTONE_[N]_IMPLEMENTATION.md
+  - docs/WIP_[N]_MILESTONES_ROADMAP.md (milestones M[first]–M[last])
+  - docs/PLAN_MILESTONE_[first]_IMPLEMENTATION.md (first milestone only)
 **WIP.md remaining items:** [count] pending — [list titles]
 **Blocked actionables:** [list A-IDs and what blocks them, or "none"]
-**Next action:** Run Phase B to begin implementation.
+**Next action:** Run Phase B for milestone M[first].
 ```
 
 ---
 
 # Phase B — Implementation (Implementation Plan → Code → Verified)
 
+Phase B is run **once per milestone**, not once per batch. For each milestone in the
+batch (in dependency order):
+
+1. If `PLAN_MILESTONE_M_IMPLEMENTATION.md` does not exist for this milestone, create it
+   now (same structure as Step 8b). Read the current module state before writing steps.
+2. Run Steps 11–15 for this milestone.
+3. Move to the next milestone in the batch.
+
 ---
 
 ## Step 11 — TDD: Write Tests First
 
-Follow the implementation plan (`PLAN_MILESTONE_N_IMPLEMENTATION.md`) step by step.
+Follow the implementation plan (`PLAN_MILESTONE_M_IMPLEMENTATION.md`) step by step.
 For each step that produces code:
 
 1. **Read** the module(s) to be changed or created.
@@ -536,6 +571,8 @@ Update **only the status section** at the top of `WIP_N_MILESTONES_ROADMAP.md`:
 9. **Rationale files are append-only.** Never edit or delete a `WIP_N_RATIONALE.md`.
 10. **TDD ordering is mandatory.** Tests are written before implementation code in Phase B.
 11. **Every code change must pass the full test suite.** Do not proceed with a failing suite.
+12. **Milestone numbers are globally sequential.** Check all previous roadmap files for the highest M-number. New milestones continue from there.
+13. **One implementation plan per milestone.** Each milestone gets its own `PLAN_MILESTONE_M_IMPLEMENTATION.md`. Do not combine multiple milestones into one plan file.
 
 ---
 
@@ -552,15 +589,17 @@ Phase A — Planning
 [ ] Step 5b  — Create WIP_N_RATIONALE.md (decisions + reasoning)
 [ ] Step 6   — Rewrite WIP.md (pending items only)
 [ ] Step 7   — Determine next roadmap number N
-[ ] Step 8   — Create WIP_N_MILESTONES_ROADMAP.md (with status section at top)
-[ ] Step 8b  — Create PLAN_MILESTONE_N_IMPLEMENTATION.md (step-by-step TDD guide)
-[ ] Step 9   — Verify consistency (all 11 checks)
+[ ] Step 8   — Create WIP_N_MILESTONES_ROADMAP.md (with status section; global M-numbering)
+[ ] Step 8b  — Create PLAN_MILESTONE_M_IMPLEMENTATION.md (first milestone only)
+[ ] Step 9   — Verify consistency (all checks)
 [ ] Step 10  — Output Phase A summary to master
 
-Phase B — Implementation
+Phase B — Implementation (repeat per milestone in dependency order)
+[ ] Create PLAN_MILESTONE_M_IMPLEMENTATION.md if not yet created
 [ ] Step 11  — TDD: Write tests first (red phase — tests must fail)
 [ ] Step 12  — Implement code changes (green phase — tests must pass)
 [ ] Step 13  — Verify implementation completeness (all plan steps + acceptance criteria)
-[ ] Step 14  — Update roadmap status section + implementation plan pointer
+[ ] Step 14  — Update roadmap status section
 [ ] Step 15  — Output Phase B summary to master
+[ ] --- Repeat for next milestone ---
 ```

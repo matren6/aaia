@@ -28,6 +28,16 @@ For detailed instructions on specific topics, Copilot can reference:
 - **Architecture**: DI Container + Event Bus + PromptManager
 - **Path**: `/mnt/c/Users/Marcelo.Trenkenchu/source/repos/matren6/aaia`
 
+## Project Planning Structure
+
+- **BATCHes** contain **MILESTONEs**. Batches are numbered incrementally (1, 2, ...). Milestones are numbered globally across all batches (not per-batch).
+- Each batch has one **RATIONALE** file and one **ROADMAP** file.
+- Each milestone gets its own **IMPLEMENTATION PLAN** file.
+- **File naming conventions**:
+  - Rationale: `WIP_N_RATIONALE.md`
+  - Roadmap: `WIP_N_MILESTONES_ROADMAP.md`
+  - Implementation Plan: `PLAN_MILESTONE_M_IMPLEMENTATION.md` where N is the batch number and M is the global milestone number.
+
 ## When to Reference Specific Instructions
 
 - **Adding new module?** → See `copilot-instructions-architecture.md`

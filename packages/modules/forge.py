@@ -402,12 +402,12 @@ class Forge:
             (r'\bimport\s+subprocess', "subprocess module import"),
             (r'\bimport\s+sys\s*;', "sys module import"),
             (r'\bimport\s+shutil', "shutil module import"),
-            (r'\beval\s*$$', "eval() usage"),
-            (r'\bexec\s*$$', "exec() usage"),
-            (r'\b__import__\s*$$', "dynamic import"),
-            (r'\bopen\s*$$', "file open (requires review)"),
-            (r'\bos\.system\s*$$', "os.system call"),
-            (r'\bos\.popen\s*$$', "os.popen call"),
+            (r'\beval\s*\(', "eval() usage"),
+            (r'\bexec\s*\(', "exec() usage"),
+            (r'\b__import__\s*\(', "dynamic import"),
+            (r'\bopen\s*\(', "file open (requires review)"),
+            (r'\bos\.system\s*\(', "os.system call"),
+            (r'\bos\.popen\s*\(', "os.popen call"),
         ]
         
         for pattern, issue in dangerous_patterns:

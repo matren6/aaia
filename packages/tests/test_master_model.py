@@ -2,51 +2,73 @@
 Unit tests for MasterModelManager (packages/modules/master_model.py)
 """
 import sys
-import sqlite3
 from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 
-def test_update_and_get_trait(mock_scribe, mock_router, mock_prompt_manager, test_db):
+@pytest.fixture
+def db_manager(test_db):
+    from modules.database_manager import get_database_manager
+    return get_database_manager(test_db)
+
+
+@pytest.fixture
+def master_model(mock_scribe, mock_router, mock_prompt_manager, db_manager):
     from modules.master_model import MasterModelManager
-    from unittest.mock import MagicMock
-
-    # MasterModelManager stores self.db = database_manager.get_connection() and then
-    # calls self.db.cursor() directly. This is a production bug (get_connection() is a
-    # context manager, not a raw connection). We use MagicMock so cursor() works and
-    # the logic under test (update/get trait) can be verified without a real DB.
-    mock_cursor = MagicMock()
-    mock_cursor.fetchone.return_value = None   # no existing trait on first call
-    mock_cursor.lastrowid = 1
-
-    mock_conn = MagicMock()
-    mock_conn.cursor.return_value = mock_cursor
-
-    mock_db_manager = MagicMock()
-    mock_db_manager.get_connection.return_value = mock_conn
-
-    mm = MasterModelManager(
+    return MasterModelManager(
         scribe=mock_scribe,
-        database_manager=mock_db_manager,
+        database_manager=db_manager,
         prompt_manager=mock_prompt_manager,
         router=mock_router
     )
 
-    ok = mm.update_master_trait('values', 'prefers_detail', 'yes', 'evidence', confidence=0.6)
+
+def test_initialization(master_model):
+    """MasterModelManager initialises without error."""
+    assert master_model is not None
+
+
+def test_record_interaction_returns_id(master_model):
+    """record_interaction() persists a row and returns an integer id."""
+    result = master_model.record_interaction('test input', 'test response', 'test_intent', True)
+    assert isinstance(result, int)
+
+
+def test_get_master_profile_returns_dict(master_model):
+    """get_master_profile() returns a dict (empty profile on fresh DB)."""
+    profile = master_model.get_master_profile()
+    assert isinstance(profile, dict)
+
+
+def test_update_master_trait_creates_trait(master_model):
+    """update_master_trait() inserts a new trait and returns True."""
+    ok = master_model.update_master_trait('values', 'directness', 'high', 'evidence', confidence=0.7)
     assert ok is True
-    mock_conn.cursor.assert_called()
 
-    # get_trait: cursor returns a mock row
-    mock_cursor.fetchone.return_value = (1, 'values', 'prefers_detail', 'yes', 0.6, 'evidence', '2024-01-01', '2024-01-01')
-    trait = mm.get_trait('values', 'prefers_detail')
+
+def test_get_trait_returns_inserted_trait(master_model):
+    """get_trait() retrieves a trait that was just inserted."""
+    master_model.update_master_trait('communication_style', 'brevity', 'concise', 'evidence', 0.8)
+    trait = master_model.get_trait('communication_style', 'brevity')
     assert trait is not None
+    assert trait['value'] == 'concise'
 
-    traits = mm.get_master_profile()
-    assert isinstance(traits, dict)
 
-    # record interaction
-    iid = mm.record_interaction('show status', 'ok', 'status_check', True)
-    assert isinstance(iid, int)
+def test_update_trait_twice_updates_value(master_model):
+    """Calling update_master_trait() twice on same trait updates the value."""
+    master_model.update_master_trait('values', 'test_trait', 'v1', 'e1', confidence=0.5)
+    master_model.update_master_trait('values', 'test_trait', 'v2', 'e2', confidence=0.8)
+    trait = master_model.get_trait('values', 'test_trait')
+    assert trait is not None
+    assert trait['value'] == 'v2'
+
+
+def test_get_recent_interactions_returns_list(master_model):
+    """get_recent_interactions() returns a list including recorded interactions."""
+    master_model.record_interaction('hello', 'hi', 'greeting', True)
+    result = master_model.get_recent_interactions(days=7)
+    assert isinstance(result, list)
+    assert len(result) >= 1
 

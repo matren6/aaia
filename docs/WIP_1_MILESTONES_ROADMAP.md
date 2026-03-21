@@ -2,10 +2,67 @@
 > Self-contained delivery plan for actionables A1–A10.
 > Each milestone is independently deployable and testable.
 > For open questions that block some items here, see `docs/WIP.md`.
+> Decision rationale: `docs/WIP_1_RATIONALE.md`.
 
 ---
 
-## Milestone 1 — Stability & Safety Foundation
+## Batch 1 Status
+
+> Last updated: 2025-03-22
+
+| Milestone | Actionable | Description | Files | Tests | Status |
+|---|---|---|---|---|---|
+| M6 | A1 | Wire safety lock-out on catastrophic risk | 1 | 2 | ✅ Complete |
+| M6 | A2 | Add `min_tier` gating to the scheduler | 1 | 4 | ✅ Complete |
+| M7 | A3 | Git-branch evolution workflow | 3+ | — | ⬚ Not started |
+| M8 | A4 | ChromaDB vector memory | 4 | — | ⬚ Not started |
+| M8 | A5 | ContextBuilder middleware | 3 | — | ⬚ Not started |
+| M9 | A6 | Minimal Tool API (localhost callback) | 3 | — | ⬚ Not started |
+| M9 | A7 | Persistent tool state store | 2 | — | ⬚ Not started |
+| M9 | A8 | Forge permission tiers (risk-based) | 1 | — | ⛔ Blocked (§2) |
+| M10 | A9 | Epistemic uncertainty — confidence field | 3 | — | ⬚ Not started |
+| M10 | A10 | NOSTR notification integration | 3 | — | ⬚ Not started |
+
+### Milestone checklist
+
+- [x] M6 complete — A1 and A2 implemented, all tests pass
+- [ ] M7 complete — evolution cycle creates a real git branch, CI merges or discards
+- [ ] M8 complete — VectorMemory.query() returns semantic results, every LLM call carries context
+- [ ] M9 complete — Tool API works, tool state persists (A8 excluded — blocked)
+- [ ] M10 complete — structured_argument returns confidence, NOSTR DMs delivered
+- [x] Batch 0 production bugs fixed (goals.py schema, master_model.py connection, forge.py regex)
+- [x] All existing Batch 0 tests still pass (zero regressions)
+- [ ] Coverage thresholds maintained: critical ≥90%, standard ≥75%
+
+**Status legend:** ⬚ Not started · 🔄 In progress · ✅ Complete · ⛔ Blocked
+
+### Prerequisites from Batch 0
+
+Three production bugs found during Batch 0 testing must be fixed early in Batch 1:
+
+| Bug | Fix in | Priority |
+|---|---|---|
+| `goals.py` schema drift (`goal_text`/`goal_type` columns) | M11 (before A5 needs goals) | High |
+| `master_model.py` `get_connection()` stores context manager | M11 (before A4 forwards traits) | High |
+| `forge.py` `eval`/`exec` regex patterns use `$$` not `\(` | M9 (A8 area, but safe to fix early) | Medium |
+
+---
+
+## Development approach — TDD (Test-Driven Development)
+
+> Added retroactively per §16 decision. All Batch 1 implementation follows TDD:
+>
+> 1. **Red phase:** Write tests that define the expected behaviour. Verify they fail.
+> 2. **Green phase:** Implement the minimum code to make tests pass.
+> 3. **Verify:** Run the full test suite. Fix any regressions.
+>
+> Every actionable's acceptance criteria include: _"Tests written first and passing."_
+> See `docs/PLAN_MILESTONE_6_IMPLEMENTATION.md` for Milestone 6 step-by-step instructions.
+> Subsequent milestones get their own plan file: `PLAN_MILESTONE_M_IMPLEMENTATION.md`.
+
+---
+
+## Milestone 6 — Stability & Safety Foundation
 > **Goal:** Fix the two highest-severity bugs before any new feature work.
 > No new capabilities are added. Existing behaviour becomes correct and safe.
 
@@ -56,18 +113,18 @@ suspended when the system is on Tier 1 focus.
 
 ---
 
-**Milestone 1 — Definition of done:**
-- Both A1 and A2 are complete. No new modules added. All existing tests green.
+**Milestone 6 — Definition of done:**
+- Both A1 and A2 are complete.
 
 ---
 
-## Milestone 2 — Evolution Pipeline
-> **Goal:** Make the system's core promise real — autonomous code improvement via git.
+## Milestone 7 — Evolution Pipeline
+> **Goal:** Make the system's core promise real
 > Highest-value delivery; was the most critical gap in the charter audit.
 
 | # | Actionable | Effort | Depends On |
 |---|---|---|---|
-| A3 | Git-branch evolution workflow | M | M1 complete |
+| A3 | Git-branch evolution workflow | M | M6 complete |
 
 ---
 
@@ -102,19 +159,19 @@ merged to `main` only on green. Rollback is automatic on local test failure.
 
 ---
 
-**Milestone 2 — Definition of done:**
-- Evolution cycle creates a real git branch. CI runs automatically. Merge or rollback is
+**Milestone 7 — Definition of done:**
+- Evolution cycle creates a real git branch.
   logged in `action_log`. No manual steps required.
 
 ---
 
-## Milestone 3 — Memory & Context Intelligence
-> **Goal:** The system reasons with knowledge of its own history and current state.
+## Milestone 8 — Memory & Context Intelligence
+> **Goal:** The system reasons with knowledge
 > Every LLM call receives relevant context; past learnings are semantically retrievable.
 
 | # | Actionable | Effort | Depends On |
 |---|---|---|---|
-| A4 | ChromaDB vector memory | M | M1 complete |
+| A4 | ChromaDB vector memory | M | M6 complete |
 | A5 | ContextBuilder middleware | S | A4 complete |
 
 **Note:** A5 ships with a minimal default payload for all categories. Full per-category
@@ -178,19 +235,19 @@ prepended to every LLM prompt via `ModelRouter`.
 
 ---
 
-**Milestone 3 — Definition of done:**
-- `VectorMemory.query()` returns semantically relevant results. Every LLM call carries
+**Milestone 8 — Definition of done:**
+- `VectorMemory.query()` returns semantically relevant results.
   context. ChromaDB persists across restarts.
 
 ---
 
-## Milestone 4 — Tool Ecosystem
-> **Goal:** Generated tools become genuinely agentic — they can call AAIA services,
+## Milestone 9 — Tool Ecosystem
+> **Goal:** Generated tools become genuinely agentic
 > maintain state, and operate with appropriate permission levels.
 
 | # | Actionable | Effort | Depends On |
 |---|---|---|---|
-| A6 | Minimal Tool API (localhost callback) | M | M1 complete |
+| A6 | Minimal Tool API (localhost callback) | M | M6 complete |
 | A7 | Persistent tool state store | S | A6 complete |
 | A8 | Forge permission tiers (risk-based) | M | **Blocked: WIP.md §2** |
 
@@ -266,20 +323,20 @@ autonomous risk score.
 
 ---
 
-**Milestone 4 — Definition of done:**
-- Tool subprocess can call Tool API and entry appears in `action_log`. Tool state persists
+**Milestone 9 — Definition of done:**
+- Tool subprocess can call Tool API
   across runs. A8 remains pending until §2 is resolved.
 
 ---
 
-## Milestone 5 — Communication & Transparency
-> **Goal:** The system expresses honest uncertainty and actively reaches the master
+## Milestone 10 — Communication & Transparency
+> **Goal:** The system expresses honest uncertainty
 > rather than waiting to be consulted.
 
 | # | Actionable | Effort | Depends On |
 |---|---|---|---|
-| A9 | Epistemic uncertainty — confidence field | S | M3 complete |
-| A10 | NOSTR notification integration | M | M1 complete |
+| A9 | Epistemic uncertainty — confidence field | S | M8 complete |
+| A10 | NOSTR notification integration | M | M6 complete |
 
 **Delivery sequence:**
 1. Update `command_understanding.json` prompt to output a `CONFIDENCE:` line.
@@ -338,13 +395,13 @@ High-priority events are published as encrypted direct messages to the master's 
 
 ---
 
-**Milestone 5 — Definition of done:**
-- `structured_argument()` returns confidence. Ambiguous commands show uncertainty flag.
+**Milestone 10 — Definition of done:**
+- `structured_argument()` returns confidence.
 - `DIALOGUE_PENDING` triggers a NOSTR DM. System starts cleanly with NOSTR disabled.
 
 ---
 
-## Milestone 6 — Economic Self-Sufficiency
+## Milestone 11 — Economic Self-Sufficiency
 > **Goal:** The system executes at least one income-generating action autonomously.
 > **Status: BLOCKED** — requires `WIP.md §3` (income domain + platform selection) to be
 > resolved before technical scope can be written.
@@ -361,18 +418,18 @@ actionables and added to the next roadmap batch.
 ## Summary View
 
 ```
-M1  Stability & Safety     [A1, A2]         ← start here, unblocks M2/M3/M4/M5
+M6  Stability & Safety     [A1, A2]         ← start here, unblocks M7/M8/M9/M10
 │
-├─► M2  Evolution Pipeline [A3]             ← highest value; needs M1
+├─► M7  Evolution Pipeline [A3]             ← highest value; needs M6
 │
-├─► M3  Memory & Context   [A4 → A5]        ← needs M1; A5 needs A4
+├─► M8  Memory & Context   [A4 → A5]        ← needs M6; A5 needs A4
 │       │
-│       └─► M5  Communication [A9, A10]     ← A9 needs M3; A10 needs M1 only
+│       └─► M10  Communication [A9, A10]     ← A9 needs M8; A10 needs M6 only
 │
-└─► M4  Tool Ecosystem     [A6 → A7, A8⛔]  ── A6 needs M1; A7 needs A6
+└─► M9  Tool Ecosystem     [A6 → A7, A8⛔]  ── A6 needs M6; A7 needs A6
                             A8 blocked: WIP.md §2
 
-M6  Economic Self-Sufficiency [TBD]         ── blocked: WIP.md §3
+M11  Economic Self-Sufficiency [TBD]         ── blocked: WIP.md §3
 ```
 
 ---
@@ -386,160 +443,3 @@ M6  Economic Self-Sufficiency [TBD]         ── blocked: WIP.md §3
 | M | < 300 lines, 2–4 files + tests |
 | L | > 300 lines or architectural change |
 
-
----
-
-## Milestone 1 — Stability & Safety Foundation
-> **Goal:** Fix the two highest-severity bugs before any new feature work.
-> No new capabilities are added. Existing behaviour becomes correct and safe.
-
-| # | Actionable | Effort | Depends On |
-|---|---|---|---|
-| A1 | Wire safety lock-out on catastrophic risk | XS — 1 file, ~10 lines | — |
-| A2 | Add `min_tier` gating to the scheduler | S — 1 file, ~40 lines + tier assignments | — |
-
-**Definition of done:**
-- Catastrophic mandate violation creates a `safety_lockouts` row and emits `CATASTROPHIC_RISK_DETECTED`.
-- A Tier-1 system skips all `min_tier >= 2` tasks; they resume automatically when tier advances.
-- All existing tests pass.
-
----
-
-## Milestone 2 — Evolution Pipeline
-> **Goal:** Make the system's core promise real — it can improve its own code safely via git.
-> This is the highest-value capability and was the most critical gap in the charter audit.
-
-| # | Actionable | Effort | Depends On |
-|---|---|---|---|
-| A3 | Git-branch evolution workflow | M — 3 files + GitHub Actions config | M1 complete |
-
-**Delivery sequence inside M2:**
-1. Add `git` integration to `NixAwareSelfModification.modify_module()` (branch, write, push).
-2. Create `.github/workflows/evolution.yml` (CI: compile check → pytest → merge or discard).
-3. Wire `_execute_optimization_task()` in `evolution.py` to call `apply_improvement()`.
-4. Add `.github/dependabot.yml`.
-5. End-to-end test: trigger an evolution cycle, verify branch creation and CI run.
-
-**Definition of done:**
-- An evolution cycle creates a branch in the git repository.
-- GitHub Actions runs tests and merges or discards the branch automatically.
-- `action_log` records the branch name and final outcome (merged SHA or rollback).
-
----
-
-## Milestone 3 — Memory & Context Intelligence
-> **Goal:** The system reasons with knowledge of its own history and current state.
-> Every LLM call gets relevant context; past learnings are semantically retrievable.
-
-| # | Actionable | Effort | Depends On |
-|---|---|---|---|
-| A4 | ChromaDB vector memory | M — new module + 3 integration points | M1 complete |
-| A5 | ContextBuilder middleware | S — new module + 1 router change | A4 complete |
-
-**Note:** A5 ships with a minimal default payload for all categories. Full per-category
-payloads are added once `WIP.md §1` (context taxonomy) is resolved.
-
-**Delivery sequence inside M3:**
-1. Add `chromadb` to `requirements.txt`; create `vector_memory.py` module with four collections.
-2. Register `VectorMemory` in DI container; forward `Scribe.log_action()` writes to it.
-3. Forward `MasterModelManager` trait updates and `EvolutionPipeline` lessons to it.
-4. Build `ContextBuilder` with minimal default payload.
-5. Wire `ContextBuilder.build()` into `ModelRouter.generate()`.
-
-**Definition of done:**
-- `VectorMemory.query("error handling")` returns related past actions without keyword match.
-- Every LLM call includes at minimum: active tier, balance, top 3 goals, last 3 actions.
-- ChromaDB persists to `~/.local/share/aaia/chroma/`; system boots clean on empty directory.
-
----
-
-## Milestone 4 — Tool Ecosystem
-> **Goal:** Generated tools become genuinely agentic — they can call AAIA services,
-> maintain state across runs, and operate with appropriate permission levels.
-
-| # | Actionable | Effort | Depends On |
-|---|---|---|---|
-| A6 | Minimal Tool API (localhost callback) | M — new module + Forge sandbox change | M1 complete |
-| A7 | Persistent tool state store | S — Forge wrapper change + dir setup | A6 complete |
-| A8 | Forge permission tiers (risk-based) | M — Forge safety scan rewrite | **Blocked: WIP.md §2** |
-
-**Delivery sequence inside M4:**
-1. Build `tool_api.py` Flask Blueprint on `127.0.0.1:5001` with four endpoints.
-2. Register it on the existing Flask app; inject `TOOL_API_URL` env var into sandbox scripts.
-3. Add `ToolState` helper class to wrapped tool code; create `tools/state/` directory.
-4. *(Deferred until §2 resolved)* Replace `_check_code_safety()` with risk-scoring + tiers.
-
-**Definition of done:**
-- A tool subprocess can POST to `/tool_api/log` and the entry appears in `action_log`.
-- A tool writing `state['x'] = 1` reads `x == 1` on the next execution.
-- Tool API is inaccessible from outside localhost.
-
----
-
-## Milestone 5 — Communication & Transparency
-> **Goal:** The system expresses honest uncertainty and actively reaches the master
-> rather than waiting to be consulted.
-
-| # | Actionable | Effort | Depends On |
-|---|---|---|---|
-| A9 | Epistemic uncertainty — confidence field | S — 2 modules + 1 prompt change | M3 complete |
-| A10 | NOSTR notification integration | M — new module + settings + event wiring | M1 complete |
-
-**Delivery sequence inside M5:**
-1. Update `command_understanding.json` prompt to output `CONFIDENCE:` line.
-2. Update `structured_argument()` to parse and return confidence; add flag logic below 0.6.
-3. Add `confidence` to evolution task results and `action_log.metadata`.
-4. Add `NostrConfig` to `settings.py`; build `nostr_notifier.py`.
-5. Subscribe notifier to `DIALOGUE_PENDING`, `CATASTROPHIC_RISK_DETECTED`, `BALANCE_LOW`,
-   `EVOLUTION_FAILED` events.
-
-**Definition of done:**
-- `structured_argument()` returns a 4-tuple including confidence.
-- A deliberately ambiguous command produces confidence < 0.6 and an uncertainty flag.
-- A `DIALOGUE_PENDING` event produces a NOSTR DM at the master's client within 30 s.
-- System starts without error when NOSTR is disabled in config.
-
----
-
-## Milestone 6 — Economic Self-Sufficiency
-> **Goal:** The system executes at least one income-generating action autonomously,
-> not just ideates.
-> **Status: BLOCKED** — requires `WIP.md §3` (income domain + platform selection) to be
-> resolved before any technical scope can be written.
-
-| # | Actionable | Effort | Depends On |
-|---|---|---|---|
-| TBD | Income execution pipeline | TBD | **Blocked: WIP.md §3** |
-
-Once the domain and platform are selected, this milestone will be scoped into concrete
-actionables and added to `WIP_ACTIONABLES_PENDING.md`.
-
----
-
-## Summary View
-
-```
-M1  Stability & Safety     [A1, A2]              ← start here, unblocks everything
-│
-├─► M2  Evolution Pipeline [A3]                  ← highest value delivery
-│
-├─► M3  Memory & Context   [A4, A5]              ← intelligence layer
-│       │
-│       └─► M5  Communication  [A9, A10]         ← needs M3 for confidence scoring
-│
-└─► M4  Tool Ecosystem     [A6, A7, A8*]         ← A8 blocked until WIP §2 resolved
-                            *A8 blocked
-
-M6  Economic Self-Sufficiency [TBD]              ← blocked until WIP §3 resolved
-```
-
----
-
-## Effort Legend
-
-| Size | Approximate Scope |
-|---|---|
-| XS | < 20 lines, 1 file |
-| S | < 100 lines, 1–2 files |
-| M | < 300 lines, 2–4 files + tests |
-| L | > 300 lines or significant architectural change |

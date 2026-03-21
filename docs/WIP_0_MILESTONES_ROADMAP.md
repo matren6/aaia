@@ -31,6 +31,10 @@
 
 **Batch 1 (A1–A10) may begin.** The CI gate (green tests on every push) is in place. Coverage thresholds are tracked but not yet blocking — see production bugs below.
 
+> **Global milestone numbering:** Batch 0 milestones M0.1–M0.5 correspond to global
+> milestones M1–M5. Batch 1 continues from M6. See `.github/copilot-instructions-wip-workflow.md`
+> Numbering Conventions.
+
 ### Production bugs found during testing
 
 Revealed by the new tests. Not fixed in Batch 0 — each maps to a Batch 1 actionable.
