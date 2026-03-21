@@ -122,8 +122,8 @@ class ModelRouter:
                         minimum_quality_threshold=0.7
                     )
                     return selected
-            except Exception:
-                pass  # Fall through to next method
+            except Exception as e:
+                print(f"[WARNING] ModelRouter: MarginalAnalyzer failed for task_type={task_type!r} complexity={complexity!r}, falling back to rule-based selection: {e}")
 
         # 3. Check prompt preferences
         if self.prompt_manager:
@@ -171,8 +171,8 @@ class ModelRouter:
                 prefs = raw_prompt.get("model_preferences", {})
                 if prefs.get("task_type", "").lower() == task_type.lower():
                     return prefs
-        except Exception:
-            pass
+        except Exception as e:
+            print(f"[WARNING] ModelRouter: _get_prompt_preferences failed for task_type={task_type!r}: {e}")
 
         return None
 
@@ -320,13 +320,13 @@ class ModelRouter:
                         },
                         source='ModelRouter'
                     ))
-                except Exception:
-                    pass
+                except Exception as e:
+                    print(f"[WARNING] ModelRouter: EventBus.publish(MODEL_INFERENCE/model_selected) failed: {e}")
 
             return model_id
 
         except Exception as e:
-            print(f"Warning: Model selection failed for {provider_name}: {e}")
+            print(f"[WARNING] ModelRouter: model selection failed for {provider_name}: {e}")
             return provider.config.default_model
 
     def get_model_selection_stats(self) -> Dict[str, Any]:
@@ -408,12 +408,11 @@ class ModelRouter:
                         },
                         source='ModelRouter'
                     ))
-                except Exception:
-                    pass
+                except Exception as e:
+                    print(f"[WARNING] ModelRouter: EventBus.publish(LLM_REQUEST) failed: {e}")
 
-        except Exception:
-            # ignore event publish errors
-            pass
+        except Exception as e:
+            print(f"[WARNING] ModelRouter: LLM_REQUEST event block failed: {e}")
 
         try:
             # Get provider instance (with automatic fallback)
@@ -446,10 +445,8 @@ class ModelRouter:
                         },
                         source='ModelRouter'
                     ))
-                except Exception:
-                    pass
-
-            # Emit generic inference event for monitoring
+                except Exception as e:
+                    print(f"[WARNING] ModelRouter: EventBus.publish(LLM_RESPONSE) failed: {e}")
             self._emit_inference_event(response)
 
             # Update provider health
@@ -476,8 +473,8 @@ class ModelRouter:
                         },
                         source='ModelRouter'
                     ))
-                except Exception:
-                    pass
+                except Exception as e:
+                    print(f"[WARNING] ModelRouter: EventBus.publish(LLM_ERROR) failed: {e}")
 
             # Log error
             print(f"Error during inference with {provider_name}: {e}")

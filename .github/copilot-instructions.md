@@ -18,6 +18,7 @@ For detailed instructions on specific topics, Copilot can reference:
 - ✅ **Always register** new modules in `modules/setup.py`
 - ✅ **Bash scripts: LF line endings only** (not CRLF)
 - ✅ **Python build: use `py_compile`** for verification
+- ⚠️ **PowerShell: never use multi-line `python -c`** — write to a temp `.py` file instead (hangs terminal)
 - ⚠️ **Per-implementation phase: create ONLY ONE final markdown summary file**
 
 ## Project Context

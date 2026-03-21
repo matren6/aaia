@@ -1,0 +1,16 @@
+[run]
+source = modules
+omit =
+    modules/web_server.py
+    modules/web_socketio.py
+
+[report]
+fail_under = 75
+exclude_lines =
+    pragma: no cover
+    if __name__
+    raise NotImplementedError
+    pass
+
+[html]
+directory = coverage_html

@@ -419,8 +419,8 @@ class AutonomousScheduler:
                         data={'component': 'AutonomousScheduler', 'tasks': len(self.task_queue)},
                         source='AutonomousScheduler'
                     ))
-                except ImportError:
-                    pass
+                except ImportError as e:
+                    print(f"[WARNING] AutonomousScheduler: EventBus import failed on start: {e}")
 
     def stop(self):
         """Stop autonomous scheduler"""
@@ -441,32 +441,23 @@ class AutonomousScheduler:
                         data={'component': 'AutonomousScheduler'},
                         source='AutonomousScheduler'
                     ))
-                except ImportError:
-                    pass
+                except ImportError as e:
+                    print(f"[WARNING] AutonomousScheduler: EventBus import failed on stop: {e}")
 
     def run_scheduler(self):
         """Main scheduler loop"""
         # Debug: print that scheduler thread has started
-        try:
-            print(f"[DEBUG] Scheduler thread started. Running={self.running}")
-        except Exception:
-            pass
+        print(f"[DEBUG] Scheduler thread started. Running={self.running}")
 
         while self.running:
             now = datetime.now()
 
             # Debug: indicate check cycle
-            try:
-                print(f"[DEBUG] Scheduler checking {len(self.task_queue)} tasks at {now}")
-            except Exception:
-                pass
+            print(f"[DEBUG] Scheduler checking {len(self.task_queue)} tasks at {now}")
 
             # Check for due tasks
-            try:
-                names = [t.get('name') for t in self.task_queue]
-                print(f"[DEBUG] Task list: {names}")
-            except Exception:
-                pass
+            names = [t.get('name') for t in self.task_queue]
+            print(f"[DEBUG] Task list: {names}")
             for task in self.task_queue:
                 if not task.get("enabled", True):
                     continue
@@ -475,22 +466,13 @@ class AutonomousScheduler:
                     should = self.should_run(task, now)
                 except Exception as e:
                     should = False
-                    try:
-                        print(f"[DEBUG] should_run error for {task.get('name')}: {e}")
-                    except Exception:
-                        pass
+                    print(f"[WARNING] AutonomousScheduler: should_run() failed for task {task.get('name')!r}: {e}")
 
-                try:
-                    print(f"[DEBUG] Task {task.get('name')} should_run={should} next_run={task.get('next_run')}")
-                except Exception:
-                    pass
+                print(f"[DEBUG] Task {task.get('name')} should_run={should} next_run={task.get('next_run')}")
 
                 if should:
                     try:
-                        try:
-                            print(f"[DEBUG] Executing task: {task.get('name')}")
-                        except Exception:
-                            pass
+                        print(f"[DEBUG] Executing task: {task.get('name')}")
                         # Log task execution
                         try:
                             self.scribe.log_action(

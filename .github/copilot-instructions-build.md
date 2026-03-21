@@ -127,3 +127,74 @@ git diff --name-only | grep "\.py$" | xargs python3 -m py_compile
 - ✅ **Always verify** scripts work in WSL
 - ✅ **Fix line endings** before committing
 - ⚠️ Make sure to only use LF as line ending to avoid issues in WSL and Nix environments
+
+---
+
+## PowerShell Terminal Rules (CRITICAL)
+
+### ❌ Never use multi-line `python -c` in PowerShell
+
+PowerShell treats an **unclosed quote or open parenthesis** as an incomplete expression
+and enters a `>>` continuation prompt — hanging indefinitely, waiting for more input.
+This happens with any `python -c "..."` block that spans multiple lines.
+
+**Broken pattern — DO NOT USE:**
+```powershell
+# This hangs — PowerShell waits for closing input:
+python -c "
+import ast
+for x in items:
+    print(x)
+"
+```
+
+### ✅ Use a temporary script file instead
+
+When Python code needs more than one line, write it to a `.py` file first, then run it:
+
+```powershell
+# Step 1: write the script
+@'
+import ast, os
+for f in os.listdir("packages/modules"):
+    print(f)
+'@ | Set-Content "$env:TEMP\aaia_check.py"
+
+# Step 2: run it
+python "$env:TEMP\aaia_check.py"
+
+# Step 3: clean up
+Remove-Item "$env:TEMP\aaia_check.py"
+```
+
+### ✅ For simple single-line checks, keep it genuinely single-line
+
+```powershell
+# Fine — single unbroken line:
+python -c "import ast; print('ok')"
+
+# Fine — PowerShell array pipeline:
+Get-ChildItem "packages/modules" -Filter "*.py" | Select-Object -ExpandProperty Name
+```
+
+### ✅ Use `Select-String` for grep-style searches instead of Python
+
+```powershell
+# Find all except-pass patterns across modules:
+Select-String -Path "packages\modules\*.py" -Pattern "^\s*pass$" -Context 1,0
+```
+
+### Rules summary
+
+| Scenario | Approach |
+|---|---|
+| Multi-line Python analysis | Write to `$env:TEMP\script.py`, run, delete |
+| Single-line Python check | `python -c "one; liner; only"` |
+| File content search | `Select-String` with `-Pattern` |
+| Directory listing / file ops | Native PowerShell cmdlets (`Get-ChildItem`, `Move-Item`, etc.) |
+| Any command that might block | Add a comment noting the hang risk; prefer file-based approach |
+| Chaining commands | Use `;` not `&&` — PowerShell does not support `&&` as a statement separator |
+
+### If a command hangs
+
+Press **Ctrl+C** to cancel. Then rewrite using the temp-file pattern above.

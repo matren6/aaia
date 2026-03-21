@@ -59,8 +59,8 @@ class Scribe:
             try:
                 if hasattr(db_manager, 'db_path') and db_manager.db_path:
                     self.db_path = db_manager.db_path
-            except Exception:
-                pass
+            except Exception as e:
+                print(f"[WARNING] Scribe: could not read db_path from db_manager: {e}")
         else:
             try:
                 from modules.database_manager import get_database_manager
@@ -70,7 +70,8 @@ class Scribe:
                 # Ensure self.db_path reflects resolved path
                 self.db_path = db_path
                 self.db = get_database_manager(db_path)
-            except Exception:
+            except Exception as e:
+                print(f"[WARNING] Scribe: DatabaseManager init failed, using simple SQLite fallback: {e}")
                 # Fallback to simple sqlite connection wrapper with proper timeouts
                 import sqlite3
                 class _SimpleDB:
@@ -248,6 +249,15 @@ class Scribe:
             outcome="Logged",
             cost=0.0
         )
+
+    def get_connection(self):
+        """
+        Return a raw sqlite3 connection to the underlying database.
+        The caller is responsible for closing the connection.
+        Used by modules that need direct SQL access (e.g. DialogueManager).
+        """
+        import sqlite3
+        return sqlite3.connect(self.db_path, timeout=30.0)
 
     def validate_mandates(self, action_data: Dict) -> bool:
         """
