@@ -9,7 +9,7 @@ For detailed instructions on specific topics, Copilot can reference:
 - **Testing**: `.github/copilot-instructions-testing.md` - WSL, CLI, batch mode testing
 - **Build & Scripts**: `.github/copilot-instructions-build.md` - Python compilation, bash script standards
 - **Patterns**: `.github/copilot-instructions-patterns.md` - Code templates, common patterns
-- **WIP Workflow**: `.github/copilot-instructions-wip-workflow.md` - WIP.md → decisions → roadmap batches
+- **WIP Workflow**: `.github/copilot-instructions-wip-workflow.md` - Phase A: WIP.md → decisions → rationale → roadmap → implementation plan; Phase B: TDD implementation → verification → status update
 
 ## Essential Constraints (Always Apply)
 
@@ -18,7 +18,7 @@ For detailed instructions on specific topics, Copilot can reference:
 - ✅ **Always register** new modules in `modules/setup.py`
 - ✅ **Bash scripts: LF line endings only** (not CRLF)
 - ✅ **Python build: use `py_compile`** for verification
-- ⚠️ **PowerShell: never use multi-line `python -c`** — write to a temp `.py` file instead (hangs terminal)
+- ⚠️ **PowerShell: never use multi-line `python -c`** — write to a temp `.py` file instead (hangs terminal). Also, avoid complex PowerShell string operations with special characters — use a temp Python script instead.
 - ⚠️ **Per-implementation phase: create ONLY ONE final markdown summary file**
 
 ## Project Context

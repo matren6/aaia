@@ -1,19 +1,29 @@
-# WIP → Roadmap Workflow Instructions
+# WIP Workflow Instructions
 
-This file defines the **repeatable workflow** an AI agent must follow whenever the master
-adds new items to `docs/WIP.md`. The workflow converts open questions and ideas into
-decisions and a numbered, self-contained milestone roadmap file.
+This file defines the **repeatable workflow** an AI agent must follow for the full
+lifecycle of a batch: from open questions in `docs/WIP.md` through planning, implementation,
+and verification.
 
-Run this workflow in full every time it is triggered. Do not skip steps.
+The workflow has two phases:
+- **Phase A — Planning:** Convert WIP items into decisions, a rationale file, a roadmap,
+  and a step-by-step implementation plan.
+- **Phase B — Implementation:** Execute the plan using TDD, verify completeness, and
+  update the roadmap status.
+
+Run each phase in full when triggered. Do not skip steps.
 
 ---
 
-## Trigger Condition
+## Trigger Conditions
 
-Run this workflow when:
+**Phase A** — Run when:
 - The master adds new content to `docs/WIP.md` and asks for the workflow to be run, **or**
 - `docs/WIP.md` contains items with no `DECISION MADE` block and no corresponding entry
   in any existing `docs/WIP_*_MILESTONES_ROADMAP.md`.
+
+**Phase B** — Run when:
+- A roadmap file exists with unchecked items in its milestone checklist, **or**
+- The master asks for implementation of a specific batch.
 
 ---
 
@@ -21,15 +31,37 @@ Run this workflow when:
 
 | File | Role | Mutability |
 |---|---|---|
-| `docs/WIP.md` | Open questions only — no actionables, no decisions | Rewritten each run |
-| `docs/WIP_N_MILESTONES_ROADMAP.md` | Complete delivery plan for one batch: ordering + full implementation detail | Created once per run, never edited afterwards |
-| `docs/architecture_overview.md` | System structure reference | Read-only |
+| `docs/WIP.md` | Open questions only — no actionables, no decisions | Rewritten each Phase A run |
+| `docs/WIP_N_RATIONALE.md` | Decision rationale for batch N — why each choice was made | Created in Phase A, never edited |
+| `docs/WIP_N_MILESTONES_ROADMAP.md` | Delivery plan + status tracker for batch N | Created in Phase A; **status section only** updated in Phase B |
+| `docs/PLAN_MILESTONE_N_IMPLEMENTATION.md` | Step-by-step execution instructions for batch N | Created in Phase A; status pointer updated in Phase B |
+| `docs/architecture_overview.md` | System structure reference | Read-only during workflow |
 | `docs/core_directives.md` | Ethical and operational mandates | Read-only |
 | `docs/symbiotic_partner_charter.md` | System charter | Read-only |
 
 > **There is no separate actionables file.** Each roadmap file is fully self-contained:
 > it holds both the milestone planning structure and the complete implementation spec
 > (files to change, methods, acceptance criteria) for every item in that batch.
+
+---
+
+# Phase A — Planning (WIP → Roadmap → Implementation Plan)
+
+---
+
+## Step 0 — Status Check
+
+Before starting the planning cycle, read the **status section** at the top of every existing
+roadmap file to understand current state:
+
+1. For each `docs/WIP_*_MILESTONES_ROADMAP.md`, read the `## Batch N Status` section.
+2. Record: which batches are complete, which have open items, which are blocked.
+3. Check for production bugs or open items from completed batches that should feed into
+   the new planning cycle as inputs.
+4. If a previous batch has unchecked milestone items, do **not** start a new Phase A —
+   run Phase B for that batch first.
+
+Do not proceed until the status check is complete.
 
 ---
 
@@ -149,6 +181,50 @@ Rules:
 
 ---
 
+## Step 5b — Create Rationale File
+
+Before cleaning `WIP.md`, permanently record every decision and its reasoning in a
+rationale file. This prevents loss of the "why" when items are removed from `WIP.md`.
+
+**File to create:** `docs/WIP_N_RATIONALE.md` (same N as the roadmap being created).
+
+### Required format
+
+```markdown
+# Decision Rationale — Batch [N]
+> Permanent record of decisions made during the WIP workflow run that produced
+> `WIP_[N]_MILESTONES_ROADMAP.md`. This file is append-only and never edited.
+> Date: [YYYY-MM-DD]
+
+---
+
+## §[N] — [Item title from WIP.md]
+
+**Problem:** [1–2 sentence summary of the issue]
+
+**Options considered:**
+- **Option A — [Name]:** [Description]
+- **Option B — [Name]:** [Description]
+- **Option C — [Name]:** [Description] *(if applicable)*
+
+**Decision:** Option [X] — [Name]
+
+**Rationale:** [Why this option was chosen over the alternatives. Reference codebase
+audit findings, charter alignment, or practical constraints.]
+
+**Produces:** Actionable A[N] in `WIP_[N]_MILESTONES_ROADMAP.md`
+
+---
+```
+
+**Rules:**
+- One section per decided item (Class A and Class B decided parts).
+- Include all options that were considered, not just the winner.
+- If the master provided the decision, state that explicitly.
+- Class C items (still pending) are NOT included — they remain in `WIP.md`.
+
+---
+
 ## Step 6 — Update `docs/WIP.md`
 
 Rewrite `WIP.md` so it contains **only** undecided (Class C) and partially decided (Class B
@@ -204,7 +280,32 @@ actionables from previous roadmap batches.
 > Self-contained delivery plan for actionables A[first]–A[last].
 > Each milestone is independently deployable and testable.
 > For open questions that block some items here, see `docs/WIP.md`.
+
+---
+
+## Batch [N] Status
+
+> Last updated: [YYYY-MM-DD]
+
+| Milestone | Actionable | Description | Files | Tests | Status |
+|---|---|---|---|---|---|
+| M[N].1 | A[X] | [Description] | [count] | [count] | ⬚ Not started |
+| ... | ... | ... | ... | ... | ... |
+
+### Milestone checklist
+
+- [ ] [Verifiable outcome from Definition of Done]
+- [ ] [Another outcome]
+- [ ] All tests pass (zero failures)
+
+**Status legend:** ⬚ Not started · 🔄 In progress · ✅ Complete · ⛔ Blocked
+
+---
 ```
+
+> **This status section is the ONLY part of a roadmap file that is updated after
+> creation.** It is updated during Phase B (Step 15) as implementation progresses.
+> All specification content below the status section is immutable.
 
 ### Milestone grouping rules (priority order)
 
@@ -259,6 +360,30 @@ actionables from previous roadmap batches.
 
 ---
 
+## Step 8b — Create Implementation Plan
+
+Create `docs/PLAN_MILESTONE_N_IMPLEMENTATION.md` — a step-by-step execution guide that
+a developer or AI agent can follow without ambiguity.
+
+### Required structure
+
+1. **Status pointer** — one-line summary linking to the roadmap for authoritative status.
+2. **Rules** — constraints that apply to every step (no real LLM calls in tests, etc.).
+3. **One section per phase/milestone** — matching the roadmap structure.
+4. **One numbered step per deliverable** — each step has:
+   - ACTION: exactly what to create or change
+   - VERIFY: a command to run and its expected output
+5. **TDD ordering within each step:**
+   - First: write the test file (define expected behaviour)
+   - Then: implement the code that makes the tests pass
+   - Finally: verify all tests pass before moving to the next step
+6. **Final verification** — a single command that runs the entire suite.
+
+The implementation plan is a **recipe** — it does not track progress. Progress is tracked
+in the roadmap file's status section (updated in Phase B, Step 15).
+
+---
+
 ## Step 9 — Verify Consistency
 
 Run all checks before finishing:
@@ -266,12 +391,16 @@ Run all checks before finishing:
 | Check | Pass condition |
 |---|---|
 | `WIP.md` is clean | No Class A items remain. Every item has a question or pending block. |
+| Rationale file exists | `WIP_N_RATIONALE.md` has one section per decided item. |
 | Roadmap is self-contained | Every A-ID has description + files + acceptance criteria inline. |
+| Roadmap has status section | Status table and milestone checklist present at the top of the roadmap. |
+| Implementation plan exists | `PLAN_MILESTONE_N_IMPLEMENTATION.md` has a step for every deliverable. |
 | IDs are sequential | New A-IDs continue from the highest ID in all previous roadmap files. |
 | Roadmap covers all new A-IDs | Every new actionable appears in exactly one milestone. |
 | Blocked items are explicit | Every blocked actionable names the `WIP.md §` item blocking it. |
 | Roadmap number is correct | File is `WIP_[N]_MILESTONES_ROADMAP.md` with N = previous highest + 1. |
 | No previous actionables duplicated | New roadmap contains only actionables from this run. |
+| Doc consistency | `architecture_overview.md` and `symbiotic_partner_charter.md` have no contradictions with new decisions. |
 
 If any check fails, fix it before completing the workflow.
 
@@ -280,13 +409,115 @@ If any check fails, fix it before completing the workflow.
 ## Step 10 — Output Summary to Master
 
 ```
-## Workflow Complete — Batch [N]
+## Phase A Complete — Batch [N]
 
 **Decisions processed:** [count] Class A, [count] Class B
 **New actionables created:** A[first]–A[last] ([count] total)
-**New roadmap file:** docs/WIP_[N]_MILESTONES_ROADMAP.md ([M] milestones)
+**Files created:**
+  - docs/WIP_[N]_RATIONALE.md
+  - docs/WIP_[N]_MILESTONES_ROADMAP.md ([M] milestones)
+  - docs/PLAN_MILESTONE_[N]_IMPLEMENTATION.md
 **WIP.md remaining items:** [count] pending — [list titles]
 **Blocked actionables:** [list A-IDs and what blocks them, or "none"]
+**Next action:** Run Phase B to begin implementation.
+```
+
+---
+
+# Phase B — Implementation (Implementation Plan → Code → Verified)
+
+---
+
+## Step 11 — TDD: Write Tests First
+
+Follow the implementation plan (`PLAN_MILESTONE_N_IMPLEMENTATION.md`) step by step.
+For each step that produces code:
+
+1. **Read** the module(s) to be changed or created.
+2. **Write the test file first** — define the expected behaviour as pytest assertions.
+3. **Run the tests** — verify they **fail** (red phase). If a test passes before
+   implementation, it is not testing new behaviour — fix or remove it.
+4. **Commit the test files** before implementing the code (optional but recommended for
+   git history clarity).
+
+**Rules:**
+- Never make real LLM calls in tests — always use `Mock()`.
+- Never connect to a real database — always use the `test_db` fixture.
+- One test function = one behaviour.
+- Use descriptive names: `test_check_action_blocks_harmful_action`, not `test_1`.
+
+---
+
+## Step 12 — Implement Code Changes
+
+For each step in the implementation plan:
+
+1. **Implement the minimum code** to make the failing tests from Step 11 pass.
+2. **Run the test suite** after each change: `cd packages; python -m pytest tests/ -q`
+3. **Fix any failures** before moving to the next step.
+4. **Do not skip the VERIFY block** in the implementation plan — run the exact command
+   shown and confirm the expected output.
+
+**If a test reveals a production bug:**
+- Document it in the roadmap's "Production bugs found" section.
+- Work around it in the test (mock, skip, or use an alternative assertion).
+- Do NOT fix the production bug unless it is in scope for the current batch.
+
+---
+
+## Step 13 — Verify Implementation Completeness
+
+After all steps in the implementation plan are done:
+
+1. **Run the full test suite:**
+   ```powershell
+   cd packages; python -m pytest tests/ -v --tb=short
+   ```
+   All tests must pass (zero failures).
+
+2. **Run coverage measurement:**
+   ```powershell
+   cd packages; python -m pytest tests/ --cov=modules --cov-report=term-missing -q
+   ```
+
+3. **Check the implementation plan step by step:**
+   - Walk through every step in `PLAN_MILESTONE_N_IMPLEMENTATION.md`.
+   - For each step, confirm the output file exists and the VERIFY command passes.
+   - If any step was missed, implement it now.
+
+4. **Check the roadmap acceptance criteria:**
+   - For every actionable in the roadmap, verify each acceptance criterion is met.
+   - Record any criterion that is NOT met and explain why (blocked, deferred, or
+     production bug).
+
+---
+
+## Step 14 — Update Roadmap Status
+
+Update **only the status section** at the top of `WIP_N_MILESTONES_ROADMAP.md`:
+
+1. **Update the status table** — change each milestone status from `⬚ Not started` to
+   `✅ Complete`, `⛔ Blocked`, or leave specific notes.
+2. **Check off milestone checklist items** — change `[ ]` to `[x]` for items that are met.
+   Leave unchecked items with a `← **not yet**` note explaining what remains.
+3. **Add a "Production bugs found" section** if any bugs were discovered during testing.
+4. **Update the `Last updated` date.**
+5. **Update the implementation plan's status pointer** (the one-line summary at the top
+   of `PLAN_MILESTONE_N_IMPLEMENTATION.md`).
+
+---
+
+## Step 15 — Output Implementation Summary to Master
+
+```
+## Phase B Complete — Batch [N]
+
+**Tests:** [total] passed, [failed] failed
+**Coverage:** [aggregate]% ([critical modules]% critical, [standard]% standard)
+**Milestones completed:** [count]/[total]
+**Production bugs found:** [count] — [list or "none"]
+**Unchecked acceptance criteria:** [list or "all met"]
+**CI status:** [passing/failing]
 ```
 
 ---
@@ -294,368 +525,42 @@ If any check fails, fix it before completing the workflow.
 ## Invariants (Never Violate)
 
 1. **`WIP.md` contains only undecided questions.** No actionables, no completed decisions.
-2. **Roadmap files are immutable once created.** Never edit a previously created roadmap file.
+2. **Roadmap specification content is immutable.** Only the status section at the top may
+   be updated (during Phase B, Step 14). Never edit milestone specs or actionable details.
 3. **One roadmap file per workflow run.** Do not split into multiple files in a single run.
 4. **Actionable IDs are globally unique and sequential.** Check all previous roadmap files.
 5. **Every actionable names specific files and methods.** No vague "update the module" entries.
 6. **Every roadmap file is fully self-contained.** No cross-referencing a separate actionables file.
 7. **Blocked items are always traced to their blocker.** State the exact `WIP.md §` item.
 8. **Do not invent decisions.** Class C items stay pending until the master answers.
+9. **Rationale files are append-only.** Never edit or delete a `WIP_N_RATIONALE.md`.
+10. **TDD ordering is mandatory.** Tests are written before implementation code in Phase B.
+11. **Every code change must pass the full test suite.** Do not proceed with a failing suite.
 
 ---
 
 ## Quick-Reference Checklist
 
 ```
-[ ] Step 1  — Read WIP.md, all existing roadmap files, architecture_overview.md
-[ ] Step 2  — Audit new items against codebase
-[ ] Step 3  — Classify all items (A/B/C/D)
-[ ] Step 4  — Present options for Class C items; wait for master answers
-[ ] Step 5  — Define new actionables (continuing A-ID sequence)
-[ ] Step 6  — Rewrite WIP.md (pending items only)
-[ ] Step 7  — Determine next roadmap number N
-[ ] Step 8  — Create WIP_N_MILESTONES_ROADMAP.md (self-contained: plan + full detail)
-[ ] Step 9  — Verify consistency (all 7 checks)
-[ ] Step 10 — Output summary to master
-```
-
----
-
-## Trigger Condition
-
-Run this workflow when:
-- The master adds new content to `docs/WIP.md` and asks for the workflow to be run, **or**
-- `docs/WIP.md` contains items with no `DECISION MADE` block and no entry in
-  `docs/WIP_ACTIONABLES_PENDING.md`.
-
----
-
-## Files Involved
-
-| File | Role | Mutability |
-|---|---|---|
-| `docs/WIP.md` | Open questions only — no actionables, no decisions | Rewritten each run |
-| `docs/WIP_ACTIONABLES_PENDING.md` | Cumulative list of all ready-to-implement items | Append-only |
-| `docs/WIP_N_MILESTONES_ROADMAP.md` | Ordered delivery plan for one batch of actionables | Created once, never edited |
-| `docs/architecture_overview.md` | System structure reference | Read-only |
-| `docs/core_directives.md` | Ethical and operational mandates | Read-only |
-| `docs/symbiotic_partner_charter.md` | System charter | Read-only |
-
----
-
-## Step 1 — Inventory
-
-Read the following files in order before doing anything else:
-
-1. `docs/WIP.md` — identify every item present (new ideas, pending §items, partial decisions).
-2. `docs/WIP_ACTIONABLES_PENDING.md` — record the **highest existing actionable ID** (e.g. A10).
-   New actionables in this run will be numbered A11, A12, etc.
-3. All existing `docs/WIP_*_MILESTONES_ROADMAP.md` files — record the **highest roadmap number**
-   (e.g. 1). The new roadmap file this run will be `WIP_2_MILESTONES_ROADMAP.md`.
-4. `docs/architecture_overview.md` — understand current module structure.
-
-Do not proceed until all four reads are complete.
-
----
-
-## Step 2 — Codebase Audit (new items only)
-
-For every item in `docs/WIP.md` that was **not present in the previous run** (i.e. newly added
-by the master), verify the claim against the actual codebase before classifying it.
-
-Use these tools:
-- `code_search` — find relevant code by concept.
-- `get_file` — read specific modules or config files.
-- `get_symbols_by_name` — locate class/function definitions.
-
-**Goal of the audit:** confirm whether the problem described is real, which files are affected,
-and whether a fix already exists but is wired incorrectly (partial implementation vs. missing
-entirely). Record findings per item.
-
-Skip auditing items that were already present in the previous version of `WIP.md` and have
-not changed.
-
----
-
-## Step 3 — Classify Each Item
-
-Assign every item in `docs/WIP.md` exactly one classification:
-
-### Class A — DECIDED
-The master has provided a clear answer in `WIP.md` (look for an `ANSWER:` block or explicit
-statement). The decision is unambiguous and implementation can begin.
-
-→ Action: produce one or more actionable items (Step 5). Remove from `WIP.md`.
-
-### Class B — PARTIALLY DECIDED
-An approach is chosen but a required sub-detail is still missing (e.g. "we will use
-ChromaDB but the schema is undefined"). Implementation is partially unblocked.
-
-→ Action: produce actionables for the decided part. Keep the unresolved sub-question in
-`WIP.md` with a `⚠️ DECISION PARTIALLY MADE` block. Cross-reference the blocking sub-item.
-
-### Class C — PENDING
-No answer has been given. The master has not yet chosen an approach.
-
-→ Action: present 2–3 concrete options in the workflow output (Step 4). Keep item in
-`WIP.md` unchanged until the master responds.
-
-### Class D — RESOLVED BY DEPENDENCY
-The item is already fully covered by a previous actionable or decision (e.g. it was added
-to WIP.md but a prior roadmap already handles it).
-
-→ Action: add a brief note in `WIP.md` pointing to the covering actionable/roadmap.
-Remove from the main body of `WIP.md`.
-
----
-
-## Step 4 — Present Options for Class C Items
-
-For every Class C item, output to the master:
-
-```
-### [Item title]
-**Context:** [1–2 sentence summary of the problem from codebase audit]
-
-**Option A — [Name]:** [Description]. Pros: [...]. Cons: [...].
-**Option B — [Name]:** [Description]. Pros: [...]. Cons: [...].
-**Option C — [Name] (if applicable):** [Description].
-
-**Recommendation:** Option [X] because [reason grounded in audit findings].
-```
-
-After presenting all Class C options, pause and wait for the master to provide answers
-before continuing to Steps 5–9. Do not write actionables or roadmap files for Class C items
-until answers are received.
-
----
-
-## Step 5 — Write New Actionables
-
-For every Class A and Class B (decided part) item, create one or more actionable entries.
-
-### Actionable ID numbering
-- Continue from the highest existing ID in `docs/WIP_ACTIONABLES_PENDING.md`.
-- If the file is empty or does not exist, start at A1.
-- IDs are **globally sequential** across all runs — never reuse a number.
-
-### Required format for each actionable entry
-
-```markdown
-## A[N] — [Short descriptive title]
-**Source:** [WIP item reference] | **Milestone:** M[X] (see roadmap)
-
-[1–2 sentence description of what needs to be built and why.]
-
-**Files to change:**
-- `path/to/file.py` — [specific method or section]: [what to add/change/remove].
-- `path/to/other.py` — [specific change].
-- (Create) `path/to/new_module.py` — [purpose and key methods].
-
-**Acceptance criteria:**
-- [Concrete, testable outcome 1.]
-- [Concrete, testable outcome 2.]
-- [Existing tests pass / no regression.]
-```
-
-Rules:
-- Every actionable must reference **specific file paths and method names** from the codebase.
-- Never write "update the module" — always specify which method, what change, and why.
-- If an actionable is blocked by a pending §item, state it explicitly:
-  `**Status: BLOCKED — waiting for WIP.md §N resolution.**`
-- If an actionable depends on another actionable, state it:
-  `**Depends on:** A[N] must be complete first.`
-
-Append all new actionables to `docs/WIP_ACTIONABLES_PENDING.md`. Do not overwrite existing
-entries.
-
----
-
-## Step 6 — Update `docs/WIP.md`
-
-Rewrite `docs/WIP.md` so it contains **only** Class C (pending) and Class B (unresolved
-sub-detail) items. Apply these rules:
-
-1. **Class A items** — remove entirely (they are now in `WIP_ACTIONABLES_PENDING.md`).
-2. **Class B items** — keep the unresolved sub-question with a `⚠️ DECISION PARTIALLY MADE`
-   block that states what was decided, what actionable was created, and what sub-detail
-   remains open.
-3. **Class C items** — keep unchanged, with options presented if this is the first time
-   they appear in the workflow.
-4. **Class D items** — replace with a one-line cross-reference note, or remove if trivial.
-
-### Required format for a DECISION PARTIALLY MADE block (Class B)
-
-```markdown
-> ### ⚠️ DECISION PARTIALLY MADE — Sub-detail still required
-> **Decided:** [What was chosen].
-> **Produces:** Actionable [A-N] in `WIP_ACTIONABLES_PENDING.md`.
-> **Remaining open:** [Exactly what sub-question must be answered before A-N is complete].
-```
-
-### Required format for a pending item (Class C, no decision yet)
-
-Keep the original text. If options were presented in Step 4, append:
-
-```markdown
-> ### 🔲 OPTIONS PRESENTED — Awaiting master decision
-> See workflow output dated [date]. Options A/B/C presented.
-```
-
-After rewriting, verify:
-- `WIP.md` contains zero Class A items.
-- Every remaining item has clear "work needed" or "question" text.
-- The file header references `WIP_ACTIONABLES_PENDING.md` and the new roadmap file.
-
----
-
-## Step 7 — Determine Roadmap File Number
-
-1. List all existing files matching `docs/WIP_*_MILESTONES_ROADMAP.md`.
-2. Extract the numbers (e.g. `WIP_1_` → 1, `WIP_2_` → 2).
-3. The new file is `docs/WIP_[highest + 1]_MILESTONES_ROADMAP.md`.
-4. If no roadmap files exist, create `docs/WIP_1_MILESTONES_ROADMAP.md`.
-
----
-
-## Step 8 — Create the Roadmap File
-
-Group the **new actionables from this run only** into milestones. Actionables from previous
-runs that are already in an existing roadmap must NOT be re-added.
-
-### Milestone grouping rules
-
-Group by the following criteria, in priority order:
-1. **Safety and critical bugs first** — any actionable fixing a broken safety mechanism or
-   critical wiring bug belongs in Milestone 1 of the new roadmap.
-2. **Dependency order** — if A-N depends on A-M, they must be in the same or later milestone.
-3. **Thematic coherence** — items that touch the same subsystem (e.g. all memory/context items,
-   all tool ecosystem items) belong in the same milestone.
-4. **Blocked items last** — any actionable blocked by a pending WIP item goes in the final
-   milestone, clearly marked as blocked.
-
-### Required format for each milestone
-
-```markdown
-## Milestone [N] — [Theme Name]
-> **Goal:** [One sentence describing what this milestone achieves for the system.]
-
-| # | Actionable | Effort | Depends On |
-|---|---|---|---|
-| A[N] | [Title] | [XS/S/M/L] | [— or A-N] |
-
-**Delivery sequence:**
-1. [First task and why it must come first.]
-2. [Next task.]
-3. [Continue.]
-
-**Definition of done:**
-- [Verifiable outcome 1.]
-- [Verifiable outcome 2.]
-```
-
-### Effort sizing guide
-
-| Size | Lines of code | Files touched |
-|---|---|---|
-| XS | < 20 | 1 |
-| S | < 100 | 1–2 |
-| M | < 300 | 2–4 + tests |
-| L | > 300 or architectural change | many |
-
-### Required roadmap file structure
-
-```markdown
-# Milestone Roadmap — Batch [N]
-> New actionables from [date]. Previous batches: WIP_1...[N-1]_MILESTONES_ROADMAP.md.
-> Actionables: [A-first] through [A-last].
-
----
-
-## Milestone 1 — [Theme]
-[content]
-
----
-
-## Milestone 2 — [Theme]
-[content]
-
----
-
-## Summary View
-
-[ASCII dependency tree showing milestone order and blocked items]
-
----
-
-## Effort Legend
-[XS/S/M/L table]
-```
-
----
-
-## Step 9 — Verify Consistency
-
-Before finishing, run these checks:
-
-| Check | Pass condition |
-|---|---|
-| `WIP.md` is clean | No Class A items remain. Every item has a clear question or pending block. |
-| Actionables are complete | Every new A-N entry has: source, milestone, files, acceptance criteria. |
-| IDs are sequential | New A-IDs continue from the highest ID in the previous file version. |
-| Roadmap covers all new A-IDs | Every new actionable appears in exactly one milestone. |
-| Blocked items are explicit | Any actionable blocked by a `WIP.md §` item states the block clearly. |
-| Roadmap number is correct | New file is `WIP_[N]_MILESTONES_ROADMAP.md` where N = previous highest + 1. |
-| No previous actionables duplicated | The new roadmap contains only actionables created in this run. |
-
-If any check fails, fix it before completing the workflow.
-
----
-
-## Step 10 — Output Summary to Master
-
-After all files are written, produce a brief summary:
-
-```
-## Workflow Complete — Batch [N]
-
-**Decisions processed:** [count] Class A, [count] Class B
-**New actionables created:** A[first] – A[last] ([count] total)
-**New roadmap file:** docs/WIP_[N]_MILESTONES_ROADMAP.md ([M] milestones)
-**WIP.md remaining items:** [count] pending ([list titles])
-**Blocked actionables:** [list A-IDs and what blocks them, or "none"]
-```
-
----
-
-## Invariants (Never Violate)
-
-These rules apply across every run of this workflow:
-
-1. **`WIP.md` contains only undecided questions.** No actionables. No completed decisions.
-2. **`WIP_ACTIONABLES_PENDING.md` is append-only.** Never delete or renumber existing entries.
-3. **Roadmap files are immutable once created.** Never edit a previously created roadmap file.
-4. **One roadmap file per workflow run.** Do not split into multiple files in a single run.
-5. **Actionable IDs are globally unique and sequential.** Check the file before assigning.
-6. **Every actionable names specific files and methods.** No vague "update the module" entries.
-7. **Blocked items are always traced to their blocker.** State the exact `WIP.md §` item.
-8. **Do not invent decisions.** Class C items stay pending until the master answers.
-
----
-
-## Quick-Reference Checklist
-
-Copy this checklist at the start of each run and tick items as they complete:
-
-```
-[ ] Step 1  — Read WIP.md, WIP_ACTIONABLES_PENDING.md, existing roadmaps, architecture_overview.md
-[ ] Step 2  — Audit new items against codebase
-[ ] Step 3  — Classify all items (A/B/C/D)
-[ ] Step 4  — Present options for Class C items; wait for master answers
-[ ] Step 5  — Write new actionables (continuing A-ID sequence)
-[ ] Step 6  — Rewrite WIP.md (pending items only)
-[ ] Step 7  — Determine next roadmap number N
-[ ] Step 8  — Create WIP_N_MILESTONES_ROADMAP.md
-[ ] Step 9  — Verify consistency (all 7 checks)
-[ ] Step 10 — Output summary to master
+Phase A — Planning
+[ ] Step 0   — Status check: read all existing roadmap status sections
+[ ] Step 1   — Read WIP.md, all existing roadmap files, architecture_overview.md
+[ ] Step 2   — Audit new items against codebase
+[ ] Step 3   — Classify all items (A/B/C/D)
+[ ] Step 4   — Present options for Class C items; wait for master answers
+[ ] Step 5   — Define new actionables (continuing A-ID sequence)
+[ ] Step 5b  — Create WIP_N_RATIONALE.md (decisions + reasoning)
+[ ] Step 6   — Rewrite WIP.md (pending items only)
+[ ] Step 7   — Determine next roadmap number N
+[ ] Step 8   — Create WIP_N_MILESTONES_ROADMAP.md (with status section at top)
+[ ] Step 8b  — Create PLAN_MILESTONE_N_IMPLEMENTATION.md (step-by-step TDD guide)
+[ ] Step 9   — Verify consistency (all 11 checks)
+[ ] Step 10  — Output Phase A summary to master
+
+Phase B — Implementation
+[ ] Step 11  — TDD: Write tests first (red phase — tests must fail)
+[ ] Step 12  — Implement code changes (green phase — tests must pass)
+[ ] Step 13  — Verify implementation completeness (all plan steps + acceptance criteria)
+[ ] Step 14  — Update roadmap status section + implementation plan pointer
+[ ] Step 15  — Output Phase B summary to master
 ```

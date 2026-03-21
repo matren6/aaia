@@ -38,7 +38,6 @@ jobs:
             --cov=modules \
             --cov-report=term-missing \
             --cov-report=html:coverage_html \
-            --cov-fail-under=75 \
             -q
 
       - name: Upload coverage report

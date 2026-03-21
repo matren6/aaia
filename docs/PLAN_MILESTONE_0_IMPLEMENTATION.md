@@ -5,6 +5,14 @@
 
 ---
 
+## Implementation Status
+
+> **Milestone 0 is complete — 167 tests, 0 failures.**
+> Full status, milestone checklist, and production bugs found during testing are tracked in
+> [`docs/WIP_0_MILESTONES_ROADMAP.md`](WIP_0_MILESTONES_ROADMAP.md) (authoritative source).
+
+---
+
 ## Before You Start
 
 ### Rules you must follow at all times
