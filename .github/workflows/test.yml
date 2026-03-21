@@ -9,6 +9,9 @@ on:
     branches:
       - main
 
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -31,7 +34,12 @@ jobs:
       - name: Run tests with coverage
         run: |
           cd packages
-          python -m pytest tests/ --cov=modules --cov-report=term-missing --cov-fail-under=75 -q
+          python -m pytest tests/ \
+            --cov=modules \
+            --cov-report=term-missing \
+            --cov-report=html:coverage_html \
+            --cov-fail-under=75 \
+            -q
 
       - name: Upload coverage report
         if: always()
@@ -39,3 +47,4 @@ jobs:
         with:
           name: coverage-report
           path: packages/coverage_html/
+          if-no-files-found: warn

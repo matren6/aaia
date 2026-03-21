@@ -1,5 +1,5 @@
 # requirements.txt
-sqlite3
+# Note: sqlite3 is a Python built-in — do not add it here
 requests
 psutil
 python-dotenv
