@@ -85,3 +85,81 @@ class TestForge:
         p = Path(metadata['path'])
         assert p.exists()
 
+    def test_sandbox_script_contains_tool_api_url(self, forge, tools_config, tmp_path):
+        """_create_sandbox_script() injects TOOL_API_URL into the sandbox environment."""
+        tool_path = tmp_path / "mytool.py"
+        tool_path.write_text("def execute(): return 1")
+        import tempfile
+        in_f = tempfile.NamedTemporaryFile(suffix='.json', delete=False, mode='w')
+        in_f.write('{}'); in_f.close()
+        out_f = tempfile.NamedTemporaryFile(suffix='.json', delete=False)
+        out_f.close()
+        script_path = forge._create_sandbox_script(tool_path, in_f.name, out_f.name)
+        content = Path(script_path).read_text()
+        assert 'TOOL_API_URL' in content
+        assert '127.0.0.1' in content
+
+    def test_wrap_tool_code_injects_tool_state(self, forge):
+        """_wrap_tool_code() injects a ToolState class into the generated code."""
+        code = "def execute(**kwargs):\n    result = 1\n    return result"
+        wrapped = forge._wrap_tool_code('mytool', 'desc', code, {})
+        assert 'ToolState' in wrapped
+
+    def test_wrap_tool_code_tool_state_reads_writes(self, forge, tmp_path):
+        """ToolState in wrapped code persists values across instantiations."""
+        state_dir = tmp_path / "state"
+        state_dir.mkdir()
+        code = "def execute(**kwargs):\n    result = 1\n    return result"
+        wrapped = forge._wrap_tool_code('persist_tool', 'desc', code, {})
+        # Replace the relative path with an absolute one (forward slashes for exec safety)
+        abs_state = str(state_dir / "persist_tool.json").replace('\\', '/')
+        wrapped = wrapped.replace("tools/state/persist_tool.json", abs_state)
+        exec_globals = {}
+        exec(compile(wrapped, '<wrapped>', 'exec'), exec_globals)
+        ToolState = exec_globals['ToolState']
+        s1 = ToolState()
+        s1['counter'] = 42
+        s1.save()
+        s2 = ToolState()
+        assert s2['counter'] == 42
+
+    def test_wrap_tool_code_state_file_path_scoped_to_tool(self, forge):
+        """_wrap_tool_code() scopes the state file to the tool's own name."""
+        wrapped = forge._wrap_tool_code('scoped_tool', 'desc', 'pass', {})
+        assert 'scoped_tool.json' in wrapped
+
+    def test_check_code_safety_allows_own_state_access(self, forge):
+        """_check_code_safety() allows read/write of tools/state/<tool_name>.json."""
+        code = (
+            "import json\n"
+            "def execute(**kwargs):\n"
+            "    with open('tools/state/mytool.json', 'w') as f:\n"
+            "        json.dump({}, f)\n"
+            "    result = True\n"
+            "    return result\n"
+        )
+        result = forge.check_code_safety(code)
+        assert result.get('safe') is True
+
+    def test_check_code_safety_blocks_cross_tool_state_access(self, forge):
+        """_check_code_safety() blocks access to another tool's state file."""
+        code = (
+            "def execute(**kwargs):\n"
+            "    with open('tools/state/other_tool.json') as f:\n"
+            "        data = f.read()\n"
+            "    result = data\n"
+            "    return result\n"
+        )
+        result = forge.check_code_safety(code, tool_name='mytool')
+        assert result.get('safe') is False
+
+    def test_forge_creates_state_directory(self, tools_config):
+        """Forge.__init__() creates tools/state/ directory."""
+        from modules.forge import Forge
+        forge = Forge(
+            scribe=Mock(), router=Mock(), prompt_manager=Mock(),
+            tools_config=tools_config
+        )
+        state_dir = Path(tools_config.tools_dir) / "state"
+        assert state_dir.exists()
+
