@@ -30,6 +30,7 @@ class MasterModelManager:
         self.prompt_manager = prompt_manager
         self.router = router
         self.event_bus = event_bus
+        self.vector_memory = None  # set by SystemBuilder after VectorMemory is registered
     
     def record_interaction(self, user_input: str, system_response: str, 
                           intent_detected: str, success: bool = True, 
@@ -162,7 +163,18 @@ class MasterModelManager:
                     VALUES (?, ?, ?, ?, ?, ?, ?)
                 ''', (now, trait_category, trait_name, trait_value, confidence, evidence, now))
             conn.commit()
-        
+
+        # Non-blocking forward to VectorMemory
+        if self.vector_memory is not None:
+            try:
+                self.vector_memory.index_trait(
+                    trait_name=f"{trait_category}/{trait_name}",
+                    trait_value=trait_value,
+                    confidence=confidence
+                )
+            except Exception:
+                pass
+
         # Log via scribe
         action_type = "Updated" if existing else "Discovered"
         self.scribe.log_action(

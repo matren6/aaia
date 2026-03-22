@@ -87,6 +87,10 @@ from modules.economic_crisis_handler import EconomicCrisisHandler
 # Import LLM tracking module
 from modules.llm_tracker import LLMInteractionTracker
 
+# Import M8 modules (Memory & Context Intelligence)
+from modules.vector_memory import VectorMemory
+from modules.context_builder import ContextBuilder
+
 
 class SystemBuilder:
     """
@@ -196,6 +200,25 @@ class SystemBuilder:
             ),
             singleton=True)
             
+        # VectorMemory — ChromaDB semantic store (M8 / A4)
+        self._container.register_factory(
+            'VectorMemory',
+            lambda c: VectorMemory(),
+            singleton=True
+        )
+
+        # ContextBuilder — LLM prompt context assembler (M8 / A5)
+        self._container.register_factory(
+            'ContextBuilder',
+            lambda c: ContextBuilder(
+                scribe=c.get('Scribe'),
+                economics=c.get('EconomicManager'),
+                goals=c.get('GoalSystem'),
+                hierarchy=c.get('HierarchyManager')
+            ),
+            singleton=True
+        )
+
         # Model Router (Phase 2: with MarginalAnalyzer)
         # Note: MarginalAnalyzer must be registered first
         def create_router(c):

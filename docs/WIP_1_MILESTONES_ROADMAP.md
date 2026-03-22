@@ -14,9 +14,9 @@
 |---|---|---|---|---|---|
 | M6 | A1 | Wire safety lock-out on catastrophic risk | 1 | 2 | ✅ Complete |
 | M6 | A2 | Add `min_tier` gating to the scheduler | 1 | 4 | ✅ Complete |
-| M7 | A3 | Git-branch evolution workflow | 3+ | — | ⬚ Not started |
-| M8 | A4 | ChromaDB vector memory | 4 | — | ⬚ Not started |
-| M8 | A5 | ContextBuilder middleware | 3 | — | ⬚ Not started |
+| M7 | A3 | Git-branch evolution workflow | 4 | 11 | ✅ Complete |
+| M8 | A4 | ChromaDB vector memory | 5 | 9 | ✅ Complete |
+| M8 | A5 | ContextBuilder middleware | 3 | 10 | ✅ Complete |
 | M9 | A6 | Minimal Tool API (localhost callback) | 3 | — | ⬚ Not started |
 | M9 | A7 | Persistent tool state store | 2 | — | ⬚ Not started |
 | M9 | A8 | Forge permission tiers (risk-based) | 1 | — | ⛔ Blocked (§2) |
@@ -26,8 +26,8 @@
 ### Milestone checklist
 
 - [x] M6 complete — A1 and A2 implemented, all tests pass
-- [ ] M7 complete — evolution cycle creates a real git branch, CI merges or discards
-- [ ] M8 complete — VectorMemory.query() returns semantic results, every LLM call carries context
+- [x] M7 complete — evolution cycle creates a real git branch, CI merges or discards
+- [x] M8 complete — VectorMemory.query() returns semantic results, every LLM call carries context
 - [ ] M9 complete — Tool API works, tool state persists (A8 excluded — blocked)
 - [ ] M10 complete — structured_argument returns confidence, NOSTR DMs delivered
 - [x] Batch 0 production bugs fixed (goals.py schema, master_model.py connection, forge.py regex)

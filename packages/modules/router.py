@@ -26,6 +26,7 @@ class ModelRouter:
         self.event_bus = event_bus
         self.prompt_manager = prompt_manager
         self.marginal_analyzer = marginal_analyzer
+        self.context_builder = None  # set by SystemBuilder after ContextBuilder is registered
 
 
         # Load configuration
@@ -384,6 +385,18 @@ class ModelRouter:
         Raises:
             RuntimeError: If all providers fail
         """
+        # Prepend ContextBuilder output if available
+        if self.context_builder is not None:
+            try:
+                context = self.context_builder.build(
+                    category=task_type,
+                    query=prompt[:200]
+                )
+                if context:
+                    system_prompt = f"{context}\n\n{system_prompt}".strip()
+            except Exception:
+                pass
+
         # Select provider
         provider_name = self.select_provider(task_type, complexity, preferred_provider)
 

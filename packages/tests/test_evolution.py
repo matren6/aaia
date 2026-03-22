@@ -64,3 +64,19 @@ class TestEvolutionManager:
     def test_get_evolution_history_returns_list(self, evolution):
         hist = evolution.get_evolution_history()
         assert isinstance(hist, list)
+
+    def test_execute_optimization_calls_apply_improvement(self, evolution):
+        """When improvements exist, _execute_optimization_task calls apply_improvement."""
+        evolution.diagnosis.analyze_own_code.return_value = {
+            'complexities': [{'function': 'f', 'complexity': 10}],
+            'improvements': [{'module': 'router', 'code': '# better',
+                               'description': 'simplify router'}]
+        }
+        evolution.modification.apply_improvement.return_value = {
+            'success': True,
+            'branch': 'evolution/20250101-router',
+            'outcome': 'Pushed branch evolution/20250101-router'
+        }
+        result = evolution._execute_optimization_task({'task': 'optimize router'})
+        evolution.modification.apply_improvement.assert_called_once()
+        assert 'evolution/' in result or 'router' in result.lower()

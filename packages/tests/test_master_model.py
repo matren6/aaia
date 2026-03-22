@@ -72,3 +72,33 @@ def test_get_recent_interactions_returns_list(master_model):
     assert isinstance(result, list)
     assert len(result) >= 1
 
+
+def test_update_trait_forwards_to_vector_memory(mock_scribe, mock_router,
+                                                mock_prompt_manager, test_db):
+    """update_master_trait() calls vector_memory.index_trait() when vm is set."""
+    from modules.master_model import MasterModelManager
+    from modules.database_manager import get_database_manager
+    from unittest.mock import Mock
+    db = get_database_manager(test_db)
+    mm = MasterModelManager(scribe=mock_scribe, database_manager=db,
+                             prompt_manager=mock_prompt_manager, router=mock_router)
+    mock_vm = Mock()
+    mm.vector_memory = mock_vm
+    mm.update_master_trait('values', 'directness', 'high', 'evidence', 0.7)
+    mock_vm.index_trait.assert_called_once()
+
+
+def test_update_trait_silent_when_vector_memory_raises(mock_scribe, mock_router,
+                                                        mock_prompt_manager, test_db):
+    """update_master_trait() does not raise if vector_memory.index_trait() fails."""
+    from modules.master_model import MasterModelManager
+    from modules.database_manager import get_database_manager
+    from unittest.mock import Mock
+    db = get_database_manager(test_db)
+    mm = MasterModelManager(scribe=mock_scribe, database_manager=db,
+                             prompt_manager=mock_prompt_manager, router=mock_router)
+    mock_vm = Mock()
+    mock_vm.index_trait.side_effect = RuntimeError('chroma down')
+    mm.vector_memory = mock_vm
+    mm.update_master_trait('values', 'test', 'val', 'e', 0.5)  # must not raise
+

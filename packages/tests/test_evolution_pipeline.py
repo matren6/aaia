@@ -51,3 +51,26 @@ class TestEvolutionPipeline:
         lessons = pipeline.extract_lessons([{'task': 't', 'success': True}], {'tests_run': 1, 'tests_passed': 1, 'tests_failed': 0})
         assert isinstance(lessons, list)
 
+    def test_extract_lessons_forwards_to_vector_memory(self, pipeline):
+        """extract_lessons() calls vector_memory.index_lesson() for each lesson."""
+        from unittest.mock import Mock
+        mock_vm = Mock()
+        pipeline.vector_memory = mock_vm
+        pipeline.extract_lessons(
+            [{"success": True, "task": "optimize parser", "output": "done"}],
+            {"tests_passed": 5, "tests_run": 5, "tests_failed": 0}
+        )
+        mock_vm.index_lesson.assert_called()
+
+    def test_extract_lessons_silent_when_vector_memory_raises(self, pipeline):
+        """extract_lessons() does not raise if vector_memory.index_lesson() fails."""
+        from unittest.mock import Mock
+        mock_vm = Mock()
+        mock_vm.index_lesson.side_effect = RuntimeError("chroma down")
+        pipeline.vector_memory = mock_vm
+        # must not raise
+        pipeline.extract_lessons(
+            [{"success": True, "task": "t", "output": "ok"}],
+            {"tests_passed": 1, "tests_run": 1, "tests_failed": 0}
+        )
+

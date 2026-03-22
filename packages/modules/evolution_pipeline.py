@@ -73,6 +73,7 @@ class EvolutionPipeline:
         self.event_bus = event_bus
         self.pipeline_state = "idle"
         self.evolution_log = []
+        self.vector_memory = None  # set by SystemBuilder after VectorMemory is registered
 
         # PromptManager and PromptOptimizer via DI or created if available
         self.prompt_manager = prompt_manager
@@ -360,10 +361,20 @@ class EvolutionPipeline:
                 "recommendation": "Review recent changes that might have broken functionality"
             })
             
+        # Non-blocking forward to VectorMemory
+        if self.vector_memory is not None:
+            for lesson in lessons:
+                try:
+                    self.vector_memory.index_lesson(
+                        lesson_text=lesson.get("lesson", ""),
+                        cycle_id=lesson.get("task", "unknown")
+                    )
+                except Exception:
+                    pass
+
         return lessons
-        
+
     def update_evolution_knowledge(self, lessons: list):
-        """Store evolution lessons for future reference"""
         evolution_file = Path("data") / "evolution_knowledge.json"
         
         try:

@@ -53,6 +53,7 @@ class Scribe:
         """
         # Prefer injected database manager
         self.db_path = db_path
+        self.vector_memory = None  # set by SystemBuilder after VectorMemory is registered
         if db_manager is not None:
             # If a database manager is provided, use it and record its path if available
             self.db = db_manager
@@ -223,6 +224,19 @@ class Scribe:
             print(f"[ERROR] Unexpected error logging action '{action}': {e}")
             # Don't re-raise - log action failure shouldn't crash system
             return
+
+        # Non-blocking forward to VectorMemory (if configured)
+        if self.vector_memory is not None:
+            try:
+                from datetime import datetime
+                self.vector_memory.index_action(
+                    action=action,
+                    reasoning=reasoning,
+                    outcome=outcome,
+                    timestamp=datetime.now().isoformat()
+                )
+            except Exception:
+                pass  # VectorMemory failure must never crash the system
 
     def log_system_event(self, event_type: str, details=None, **kwargs):
         """Log a system event (compatibility method)

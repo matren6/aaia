@@ -15,6 +15,7 @@ import sqlite3
 import sys
 import subprocess
 import re
+import py_compile
 from pathlib import Path
 from typing import Dict, List, Optional, Any
 from datetime import datetime
@@ -241,3 +242,113 @@ class NixAwareSelfModification:
         """Get current timestamp"""
         from datetime import datetime
         return datetime.utcnow().isoformat()
+
+    # ------------------------------------------------------------------
+    # Git-branch evolution pipeline (A3)
+    # ------------------------------------------------------------------
+
+    def apply_improvement(self, module_path: str, improved_code: str,
+                          description: str) -> Dict[str, Any]:
+        """
+        Apply a code improvement via the git-branch evolution pipeline.
+
+        Steps:
+        1. git checkout -b evolution/<timestamp>-<module>
+        2. Write improved_code to module_path
+        3. Validate with py_compile
+        4. git add, commit, push origin <branch>
+        5. On any failure: restore original code, git checkout main,
+           delete branch, log rollback.
+
+        Returns:
+            {'success': bool, 'branch': str, 'outcome': str}
+        """
+        module_name = Path(module_path).stem
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        branch_name = f"evolution/{timestamp}-{module_name}"
+        original_code = Path(module_path).read_text(encoding='utf-8') \
+            if Path(module_path).exists() else ""
+
+        try:
+            # Step 1 — create branch
+            self._git("checkout", "-b", branch_name)
+
+            # Step 2 — write improved code
+            Path(module_path).write_text(improved_code, encoding='utf-8')
+
+            # Step 3 — compile-validate
+            try:
+                py_compile.compile(module_path, doraise=True)
+            except py_compile.PyCompileError as exc:
+                Path(module_path).write_text(original_code, encoding='utf-8')
+                self._git_rollback(branch_name)
+                self.scribe.log_action(
+                    f"Evolution rollback: {module_name}",
+                    f"py_compile failed: {exc}",
+                    "rollback"
+                )
+                return {
+                    'success': False,
+                    'branch': branch_name,
+                    'outcome': f"Rollback: compile error — {exc}"
+                }
+
+            # Step 4 — commit and push
+            self._git("add", module_path)
+            self._git("commit", "-m", f"evolution: {description}")
+            push = self._git("push", "origin", branch_name)
+
+            if push.returncode != 0:
+                Path(module_path).write_text(original_code, encoding='utf-8')
+                self._git_rollback(branch_name)
+                self.scribe.log_action(
+                    f"Evolution rollback: {module_name}",
+                    f"git push failed: {push.stderr}",
+                    "rollback"
+                )
+                return {
+                    'success': False,
+                    'branch': branch_name,
+                    'outcome': f"Rollback: push failed — {push.stderr}"
+                }
+
+            # Step 5 — success
+            self.scribe.log_action(
+                f"Evolution pushed: {module_name}",
+                f"Branch {branch_name}: {description}",
+                "evolution_pushed"
+            )
+            return {
+                'success': True,
+                'branch': branch_name,
+                'outcome': f"Pushed branch {branch_name}"
+            }
+
+        except Exception as exc:
+            try:
+                Path(module_path).write_text(original_code, encoding='utf-8')
+                self._git_rollback(branch_name)
+            except Exception:
+                pass
+            self.scribe.log_action(
+                f"Evolution failed: {module_name}", str(exc), "error"
+            )
+            return {
+                'success': False,
+                'branch': branch_name,
+                'outcome': f"Error: {exc}"
+            }
+
+    def _git(self, *args) -> subprocess.CompletedProcess:
+        """Run a git command from the project root. Never raises."""
+        return subprocess.run(
+            ["git"] + list(args),
+            cwd=str(self.project_root),
+            capture_output=True,
+            text=True
+        )
+
+    def _git_rollback(self, branch_name: str) -> None:
+        """Checkout main and delete the given branch (best-effort)."""
+        self._git("checkout", "main")
+        self._git("branch", "-D", branch_name)

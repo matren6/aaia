@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - "evolution/*"
+      - "wip/*"
   pull_request:
     branches:
       - main

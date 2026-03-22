@@ -312,20 +312,33 @@ class EvolutionManager:
         return result
 
     def _execute_optimization_task(self, task: Dict) -> str:
-        """Execute an optimization task"""
-        # Find a module to optimize
+        """Execute an optimization task via the git-branch evolution pipeline."""
         modules_to_check = ["scribe", "economics", "router", "dialogue", "forge"]
-        
+
         for module in modules_to_check:
             try:
                 analysis = self.diagnosis.analyze_own_code(module)
                 if analysis.get("complexities"):
-                    # Found module with high complexity - suggest optimization
                     improvements = analysis.get("improvements", [])
-                    return f"Analyzed {module}: Found {len(analysis['complexities'])} complex functions. Suggestions: {len(improvements)}"
-            except:
+                    if improvements:
+                        imp = improvements[0]
+                        result = self.modification.apply_improvement(
+                            module_path=f"packages/modules/{module}.py",
+                            improved_code=imp.get('code', ''),
+                            description=imp.get('description', f'Optimize {module}')
+                        )
+                        if result.get('success'):
+                            return (f"Evolution pushed for {module}: "
+                                    f"{result.get('branch')}")
+                        else:
+                            return (f"Evolution failed for {module}: "
+                                    f"{result.get('outcome')}")
+                    return (f"Analyzed {module}: found "
+                            f"{len(analysis['complexities'])} complex functions, "
+                            f"no actionable improvements")
+            except Exception:
                 pass
-        
+
         return "No optimization target found"
 
     def _execute_creation_task(self, task: Dict) -> str:

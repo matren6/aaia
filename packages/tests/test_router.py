@@ -121,3 +121,29 @@ def test_provider_health_updates_on_success_and_failure():
     mr._update_provider_health('ollama', False, error='err')
     health2 = mr.get_provider_health('ollama')
     assert health2['failed_requests'] == 1
+
+
+def test_call_model_prepends_context_when_builder_set():
+    """call_model() calls context_builder.build() when context_builder is set."""
+    from modules.router import ModelRouter
+    mm = Mock()
+    cfg = make_config()
+    mr = ModelRouter(economic_manager=mm, event_bus=Mock(), prompt_manager=Mock(), config=cfg)
+    mock_cb = Mock()
+    mock_cb.build.return_value = "[Tier 1] Balance: $100"
+    mr.context_builder = mock_cb
+    mr.call_model("hello", system_prompt="base system", task_type="general")
+    mock_cb.build.assert_called_once()
+
+
+def test_call_model_silent_when_context_builder_raises():
+    """call_model() proceeds normally if context_builder.build() raises."""
+    from modules.router import ModelRouter
+    mm = Mock()
+    cfg = make_config()
+    mr = ModelRouter(economic_manager=mm, event_bus=Mock(), prompt_manager=Mock(), config=cfg)
+    mock_cb = Mock()
+    mock_cb.build.side_effect = RuntimeError("context unavailable")
+    mr.context_builder = mock_cb
+    result = mr.call_model("hello", system_prompt="base", task_type="general")
+    assert result is not None

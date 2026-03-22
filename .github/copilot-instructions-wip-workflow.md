@@ -62,6 +62,13 @@ Run each phase in full when triggered. Do not skip steps.
 - Numbered **globally across all batches**: A1, A2, A3, ...
 - IDs are never reused. Continue from the highest ID in all existing roadmap files.
 
+### Git Branches
+- **`wip/M<number>-<slug>`** — human/Copilot-initiated changes (WIP workflow Phase B)
+- **`evolution/<timestamp>-<module>`** — AAIA-initiated changes (EvolutionManager)
+- Both trigger the same CI pipeline (`test.yml` + `evolution.yml`).
+- Planning documents (Phase A outputs) are committed directly to `main`.
+- Code changes (Phase B) always go through a branch with CI validation.
+
 ---
 
 # Phase A — Planning (WIP → Roadmap → Implementation Plan)
@@ -458,8 +465,30 @@ batch (in dependency order):
 
 1. If `PLAN_MILESTONE_M_IMPLEMENTATION.md` does not exist for this milestone, create it
    now (same structure as Step 8b). Read the current module state before writing steps.
-2. Run Steps 11–15 for this milestone.
-3. Move to the next milestone in the batch.
+2. **Create a `wip/` branch** for the milestone before writing any code:
+   ```
+   git checkout -b wip/M<number>-<slug>
+   ```
+   Example: `wip/M8-memory-context`. All code changes in Steps 11–12 happen on this branch.
+3. Run Steps 11–14 for this milestone.
+4. **Push the branch** and let CI validate:
+   ```
+   git push origin wip/M<number>-<slug>
+   ```
+   CI (`test.yml` + `evolution.yml`) runs `py_compile` + `pytest`. On pass: auto-merge to
+   `main` and branch deleted. On fail: branch deleted, fix locally and re-push.
+5. Run Step 15 (summary) after the branch is merged.
+6. Move to the next milestone in the batch.
+
+### Branch naming conventions
+
+| Prefix | Initiated by | Example |
+|---|---|---|
+| `wip/*` | Human / Copilot (WIP workflow Phase B) | `wip/M8-memory-context` |
+| `evolution/*` | AAIA (EvolutionManager via `apply_improvement()`) | `evolution/20250322-router` |
+
+Both namespaces trigger the same CI pipeline. The prefix provides traceability: every
+merge commit in the git log shows whether the change was human-directed or autonomous.
 
 ---
 
@@ -596,10 +625,12 @@ Phase A — Planning
 
 Phase B — Implementation (repeat per milestone in dependency order)
 [ ] Create PLAN_MILESTONE_M_IMPLEMENTATION.md if not yet created
+[ ] git checkout -b wip/M<number>-<slug>
 [ ] Step 11  — TDD: Write tests first (red phase — tests must fail)
 [ ] Step 12  — Implement code changes (green phase — tests must pass)
 [ ] Step 13  — Verify implementation completeness (all plan steps + acceptance criteria)
 [ ] Step 14  — Update roadmap status section
-[ ] Step 15  — Output Phase B summary to master
+[ ] git push origin wip/M<number>-<slug> → CI validates → auto-merge
+[ ] Step 15  — Output Phase B summary to master (after merge)
 [ ] --- Repeat for next milestone ---
 ```

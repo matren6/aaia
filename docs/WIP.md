@@ -565,7 +565,7 @@ it directly.
 
 ### Recommendation
 
-Implement this as **Milestone 7 (Batch 2)** — a single new module `WIPCycleManager` —
+Implement this as **Milestone 11 (Batch 2)** — a single new module `WIPCycleManager` —
 after the following prerequisites from Batch 1 are complete:
 
 **Hard dependencies (the cycle cannot run without these):**
@@ -786,3 +786,113 @@ no accidental cross-test pollution.
 > test dependency. Roadmap file: `WIP_0_MILESTONES_ROADMAP.md`.
 
 **Work needed:** Roadmap 0 has been created. See `WIP_0_MILESTONES_ROADMAP.md`.
+
+---
+
+## §17 — Unified `ChangeManager` abstraction for git-branch workflows *(Batch 2 candidate)*
+
+### Summary
+
+Two separate code paths currently create git branches, validate changes, and push for CI:
+
+1. **`NixAwareSelfModification.apply_improvement()`** — used by AAIA's autonomous
+   evolution pipeline (`EvolutionManager`). Creates `evolution/*` branches.
+2. **WIP workflow Phase B** — used by human/Copilot sessions. Creates `wip/*` branches
+   (as of the Option B alignment implemented in Batch 1).
+
+Both paths perform the same sequence: branch → write files → validate (`py_compile`) →
+commit → push → CI merge or rollback. The logic is duplicated and will be duplicated
+a third time when `WIPCycleManager` (§13) needs to push both planning documents and
+code changes through git branches.
+
+### Proposed solution
+
+Extract the git-branch pipeline into a shared `ChangeManager` module:
+
+```
+ChangeManager.apply_changes(
+    branch_prefix="wip" | "evolution",
+    slug="M8-memory-context" | "router-optimise",
+    changes=[
+        FileChange(path, content),
+        FileChange(path, content),
+        ...
+    ],
+    commit_message="M8: Add VectorMemory and ContextBuilder",
+    validate=True  # py_compile on .py files
+) → {success, branch, outcome}
+```
+
+Consumers:
+- `NixAwareSelfModification.apply_improvement()` → thin wrapper calling `ChangeManager`
+  with `branch_prefix="evolution"`
+- `WIPCycleManager.run()` (§13) → calls `ChangeManager` with `branch_prefix="wip"` for
+  code changes and `branch_prefix="planning"` for doc-only changes (if doc branches are
+  adopted later)
+- Human/Copilot Phase B → follows the same pattern manually or via a helper script
+
+### Dependencies
+
+- **§13 (WIPCycleManager)** — the primary consumer that motivates the abstraction.
+  Without §13, the current duplication is manageable.
+- **M7 (A3)** — the `_git()` and `_git_rollback()` helpers already exist in
+  `NixAwareSelfModification` and would be moved to `ChangeManager`.
+
+### Questions
+
+**Question:** Should `ChangeManager` support multi-file atomic commits?
+
+The current `apply_improvement()` changes a single file per branch. `ChangeManager`
+should support multiple file changes in a single commit (e.g. a milestone that touches
+5 files). This is already how human/Copilot Phase B works — multiple files changed,
+one push.
+
+**Question:** Should `ChangeManager` also handle the CI wait-and-check step, or
+should it be fire-and-forget (push, let CI handle merge)?
+
+**Options:**
+- **Fire-and-forget:** Push the branch and return. CI handles merge/delete asynchronously.
+  Simpler. Current behaviour for both `evolution/*` and `wip/*`.
+- **Poll-and-confirm:** After pushing, poll the GitHub API for CI status and return
+  success only after merge is confirmed. More reliable for `WIPCycleManager` which needs
+  to know whether its changes landed before proceeding to the next step.
+
+**Work needed:** Scope as a Batch 2 actionable alongside §13. Define the `FileChange`
+interface, the validation pipeline, and the consumer migration plan.
+
+---
+
+## §18 — Rename `NixAwareSelfModification` → `SelfModification` *(housekeeping)*
+
+> ### ✅ DECISION MADE
+> **Rename and clean up.** The "NixAware" prefix and Nix-specific attributes are
+> misleading — the module contains zero Nix functionality. All self-modification uses
+> the git-branch evolution pipeline (M7/A3), not Nix generations.
+>
+> **Evidence (Batch 1 audit):**
+> - `self.flake_path` and `self.lock_path` (lines 48–49) are the only Nix references
+>   in the entire module. They are **never read** — not in this module, not anywhere
+>   else in the codebase, not in any test.
+> - The original design concept was: use Nix's atomic generations for safe code rollback.
+>   This was **fully superseded** by the git-branch pipeline implemented in M7 (A3):
+>   `apply_improvement()` → `evolution/*` branch → CI → auto-merge or rollback.
+> - `flake.nix` still serves its correct purpose (reproducible dev environment), but
+>   code evolution is handled by Git, not Nix.
+>
+> **Changes required:**
+> 1. Rename `nix_aware_self_modification.py` → `self_modification.py`
+> 2. Rename class `NixAwareSelfModification` → `SelfModification`
+> 3. Remove dead attributes: `self.flake_path`, `self.lock_path`
+> 4. Update all imports: `setup.py`, `__init__.py`, all test files
+> 5. Update DI container registration key (keep `'NixAwareSelfModification'` as alias
+>    or rename to `'SelfModification'` with backward-compat alias)
+> 6. Update `§14` role inventory reference (`NixAwareSelfModification` → `SelfModification`)
+>
+> **Timing:** Execute alongside §17 (`ChangeManager` extraction) in Batch 2. When
+> `ChangeManager` is extracted, `apply_improvement()` / `_git()` / `_git_rollback()`
+> move to `ChangeManager`, and what remains in `SelfModification` is the code analysis
+> logic (`analyze_own_code`, `_calculate_complexity`, `modify_module`).
+> If §17 is deferred, the rename can be done independently as a standalone housekeeping
+> actionable with no functional change.
+>
+> **Resolves:** §18. No functional change — naming and dead code cleanup only.
