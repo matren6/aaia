@@ -17,8 +17,8 @@
 | M7 | A3 | Git-branch evolution workflow | 4 | 11 | ✅ Complete |
 | M8 | A4 | ChromaDB vector memory | 5 | 9 | ✅ Complete |
 | M8 | A5 | ContextBuilder middleware | 3 | 10 | ✅ Complete |
-| M9 | A6 | Minimal Tool API (localhost callback) | 3 | — | ⬚ Not started |
-| M9 | A7 | Persistent tool state store | 2 | — | ⬚ Not started |
+| M9 | A6 | Minimal Tool API (localhost callback) | 3 | 19 | ✅ Complete |
+| M9 | A7 | Persistent tool state store | 1 | 4 | ✅ Complete |
 | M9 | A8 | Forge permission tiers (risk-based) | 1 | — | ⛔ Blocked (§2) |
 | M10 | A9 | Epistemic uncertainty — confidence field | 3 | — | ⬚ Not started |
 | M10 | A10 | NOSTR notification integration | 3 | — | ⬚ Not started |
@@ -28,7 +28,7 @@
 - [x] M6 complete — A1 and A2 implemented, all tests pass
 - [x] M7 complete — evolution cycle creates a real git branch, CI merges or discards
 - [x] M8 complete — VectorMemory.query() returns semantic results, every LLM call carries context
-- [ ] M9 complete — Tool API works, tool state persists (A8 excluded — blocked)
+- [x] M9 complete — Tool API works, tool state persists (A8 excluded — blocked)
 - [ ] M10 complete — structured_argument returns confidence, NOSTR DMs delivered
 - [x] Batch 0 production bugs fixed (goals.py schema, master_model.py connection, forge.py regex)
 - [x] All existing Batch 0 tests still pass (zero regressions)

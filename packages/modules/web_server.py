@@ -178,6 +178,19 @@ class WebServer:
         )
         app.register_blueprint(api_blueprint)
 
+        # Register Tool API blueprint (localhost-only callback for sandboxed tools)
+        try:
+            from modules.tool_api import create_tool_api_blueprint
+            tool_api_blueprint = create_tool_api_blueprint(
+                scribe=self.container.get('Scribe'),
+                router=self.container.get('ModelRouter'),
+                economics=self.container.get('EconomicManager'),
+                goals=self.container.get('GoalSystem'),
+            )
+            app.register_blueprint(tool_api_blueprint, url_prefix='/tool_api')
+        except Exception as exc:
+            print(f"[WARNING] WebServer: Tool API blueprint registration failed: {exc}")
+
         @app.errorhandler(404)
         def not_found(e):
             """Handle 404 errors."""

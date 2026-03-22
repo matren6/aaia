@@ -91,6 +91,9 @@ from modules.llm_tracker import LLMInteractionTracker
 from modules.vector_memory import VectorMemory
 from modules.context_builder import ContextBuilder
 
+# Import M9 modules (Tool Ecosystem)
+from modules.tool_api import create_tool_api_blueprint  # noqa: F401 — used by WebServer
+
 
 class SystemBuilder:
     """
